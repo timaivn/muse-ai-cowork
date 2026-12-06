@@ -1,0 +1,12 @@
+# File tạm của hệ điều hành / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# File tạm trong quá trình làm việc
+*.tmp
+*.bak
+*.orig
+
+# Không loại bất kỳ file .md nào — toàn bộ tài liệu đều đẩy lên repo
