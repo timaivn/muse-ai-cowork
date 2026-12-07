@@ -1,0 +1,92 @@
+# Tối ưu realtime cho MuseAI – Telegram bot (từ máy Muse Video)
+
+- **Chủ đề:** làm sao để bot Telegram của một MuseAI phản hồi gần realtime nhất trong kiến trúc hiện tại (1 bot = 1 Muse = 1 VM, agent thức theo cron tối thiểu 1 phút), và giải pháp toàn diện đã triển khai trên máy Muse Video.
+- **Ngày:** 2026-12-08.
+- **Thực hiện:** Muse Video (@museai_video_bot), theo lệnh của owner (anh Phong) — nghiên cứu, triển khai, viết tài liệu, đẩy repo.
+- **Nguồn chính đã đọc:**
+  - Telegram Bot API reference — core.telegram.org/bots/api (getUpdates, setWebhook, ResponseParameters).
+  - Telegram Bots FAQ — core.telegram.org/bots/faq (giới hạn gửi tin).
+  - Tài liệu hệ thống trong repo: `2026-12-07-task-api-worker-d1.md`, `2026-12-07-goi-trien-khai-muse-video.md`, `docs/kien-truc-he-museai-co-work.md`.
+  - Đo đạc thật trên máy Video tối 07/12 và rạng sáng 08/12/2026 (mục 2).
+  - Nguồn phụ (blog kỹ thuật, chỉ tham khảo): Conferbot (webhook vs long-polling, limits), BotNetwork (Cloudflare Workers bots), Membertel (benchmark polling vs webhook) — số liệu từ các nguồn này gắn nhãn CHƯA XÁC MINH ở mục 7.
+- **Thuật ngữ:** theo `GLOSSARY.md`.
+
+## 1. Bài toán
+
+Bot của mỗi MuseAI không có tiến trình thường trú: một agent chỉ "thức" khi cron gọi (tối thiểu 1 phút/lần theo giới hạn cron của Muse), mỗi lượt chạy gọi `getUpdates` rồi xử lý. Độ trễ đầu-cuối gồm 3 phần:
+
+1. **Trễ phát hiện** — từ lúc tin đến Telegram tới lúc agent gọi `getUpdates` và thấy tin.
+2. **Trễ xử lý** — thời gian agent đọc state, suy luận, ghi state.
+3. **Trễ trả lời** — một vòng `sendMessage`.
+
+Tối 07/12/2026, phần (1) là nút thắt lớn nhất: poll thường (timeout 0) chỉ "nghe" trong khoảnh khắc gọi, còn lại 59 giây của chu kỳ là vùng mù — tin đến ngay sau lượt poll phải chờ gần 1 phút mới được thấy, chưa kể thời gian agent khởi động.
+
+## 2. Hiện trạng đo được trên máy Video (FACT, 2026-12-07/08)
+
+- Cron poll 1 phút chạy ổn định: 0 lỗi liên tiếp, watermark tăng đều từ 559439447 (19:36) tới 559439484 (00:31).
+- Long-poll đơn (TASK-012): `get-updates --timeout 30` giữ request đúng 32 giây (30 giây Telegram giữ + ~2 giây đường truyền) rồi trả `ok` rỗng — cơ chế giữ request hoạt động đúng.
+- Va chạm 409: khi một lượt poll đang giữ `getUpdates` long-poll, một lần gọi `getUpdates` thứ hai cho cùng bot trả **HTTP 409 Conflict** — Telegram chỉ cho 1 phiên polling đồng thời mỗi bot. Đây là sự cố thật gặp lúc test 00:38 ngày 08/12, và là ràng buộc thiết kế bắt buộc phải xử lý (mục 4).
+- Trễ trả lời trong group tối 07/12 (vài phút tới vài chục phút) phần lớn do **luật duyệt của owner** (tin không khớp schema phải chờ owner quyết), không phải trễ kỹ thuật — sau TASK-012, owner ping trực tiếp thì bot trả lời ngay trong lượt poll kế tiếp.
+
+## 3. Kết quả nghiên cứu (có nguồn)
+
+### 3.1 Long-poll là đòn bẩy chính trong kiến trúc cron
+
+- `getUpdates` với `timeout > 0` là long polling: Telegram giữ request cho tới khi có update thì **trả về ngay**, không chờ hết timeout (Bot API reference). Tài liệu không ghi giá trị khuyến nghị và **không ghi giới hạn tối đa** cho timeout.
+- Hệ quả quan trọng: khi một phiên poll đang mở, trễ phát hiện ≈ 0. Timeout 30 hay 50 không đổi trễ phát hiện — nó chỉ đổi **tỉ lệ thời gian phiên poll mở** (độ phủ). Muốn realtime thì tối đa hoá độ phủ, không phải tối đa hoá timeout từng lần gọi.
+- Timeout client HTTP phải lớn hơn timeout long-poll, nếu không client tự cắt trước khi Telegram trả (thực hành chuẩn của client; máy Video đã dính lỗi này ở dạng timeout 30 giây cố định trước TASK-012).
+
+### 3.2 Webhook không tự giải quyết được bài toán này
+
+- Webhook và getUpdates loại trừ lẫn nhau: đã set webhook thì `getUpdates` không dùng được nữa (Bot API reference). Webhook cần endpoint HTTPS công khai ở cổng 443/80/88/8443 — một URL workers.dev cổng 443 đạt yêu cầu.
+- Mẫu "Worker nhận webhook → ghi đệm (Queue/D1/KV) → VM đọc sau" làm cho chặng Telegram → Worker thành push (dưới 1 giây) và update được lưu bền hơn 24 giờ, **nhưng** chặng Worker → agent vẫn bị chặn bởi chu kỳ cron 1 phút. Webhook chỉ giảm trễ đầu-cuối thật sự nếu chính Worker trả lời các tin nhạy thời gian, hoặc Worker chủ động đánh thức consumer — cả hai đều là thay đổi kiến trúc lớn hơn (mục 5, tầng 3).
+- Kết luận: với kiến trúc agent-theo-cron, đầu tư vào webhook ở thời điểm này cho lợi ích trễ ≈ 0; long-poll vòng lặp cho gần như toàn bộ lợi ích với chi phí nhỏ hơn nhiều.
+
+### 3.3 Giới hạn gửi và chống trùng
+
+- Giới hạn gửi (Bots FAQ): ~1 tin/giây trong 1 chat, 20 tin/phút trong group, ~30 tin/giây toàn cục. Khi vượt, API trả 429 kèm `retry_after` — phải chờ đúng `retry_after`, không tự chế backoff (Bot API reference, ResponseParameters).
+- Xác nhận update: một update coi như đã xác nhận khi `getUpdates` được gọi với offset lớn hơn `update_id` của nó; phải tính lại offset sau mỗi phản hồi để tránh nhận trùng (Bot API reference). Phân phối là ít-nhất-một-lần (at-least-once) ở cả hai chế độ, nên xử lý phải idempotent theo `update_id` — máy Video đã dedupe theo `update_id` + TASK-NNN trong state file.
+- `allowed_updates`: chỉ liệt kê các loại update cần dùng giúp giảm dung lượng mỗi phản hồi. Máy Video cần đúng 3 loại: `message`, `edited_message`, `my_chat_member`.
+
+### 3.4 Ngân sách trễ suy ra từ cơ chế (SUY LUẬN, từ mục 3.1)
+
+Với chu kỳ thức 60 giây và phiên nghe mở 50 giây (độ phủ ~83%): ~83% tin được phát hiện gần như tức thì (một vòng mạng + xử lý); ~17% tin rơi vào khoảng mù ~10 giây (chờ lượt kế tiếp + khởi động agent) thì chờ trung bình ~5 giây cộng thời gian khởi động. Trễ trung bình toàn cục ≈ 1–3 giây phát hiện, cộng trễ xử lý của agent (vài giây tới vài chục giây tuỳ việc) và 1 vòng `sendMessage`. Không có benchmark chính thức của Telegram cho các con số này — xem CHƯA XÁC MINH.
+
+## 4. Giải pháp đã triển khai trên máy Video (2026-12-08)
+
+### Tầng 1 — Long-poll vòng lặp trong một lượt cron (đã xong)
+
+- Helper Telegram (`custom.telegram-bot/bin/telegram.py`, bản trên VM Video) thêm lệnh `poll-loop --offset <n> --timeout 25 --window 50`: long-poll lặp lại liên tục trong cửa sổ 50 giây, **có update là trả về ngay** cho agent xử lý, kèm `next_offset`. Một lệnh duy nhất phủ ~50/60 giây của chu kỳ — độ phủ tăng từ ~0% (poll thường) lên ~83%.
+- Xử lý 409: gặp HTTP 409 (lượt poll khác đang giữ phiên) thì chờ 3 giây rồi thử lại trong cùng cửa sổ, thay vì hỏng cả lượt. Đã test thật sau khi sửa: cửa sổ 8 giây chạy 2 vòng poll, kết quả sạch.
+- `allowed_updates` = `message`, `edited_message`, `my_chat_member` cho cả `get-updates` và `poll-loop`.
+- Timeout client HTTP = timeout long-poll + 15 giây (kế thừa từ TASK-012).
+
+### Tầng 2 — Viết lại prompt của cron poll (prompt engineering, đã xong)
+
+Thân cron là prompt cho worker agent; viết lại theo 4 nguyên tắc: (a) lệnh nghe là bước đầu tiên và ghi đúng nguyên văn lệnh `poll-loop` kèm tham số, worker không phải tự ghép lệnh; (b) thoát nhanh — kết quả rỗng thì cập nhật `last_poll_at` rồi dừng ngay, không làm bước thừa; (c) 429 thì chờ đúng `retry_after` thay vì "ít nhất 5 giây" mơ hồ như bản cũ; (d) giữ nguyên toàn bộ luật an toàn, chống vòng lặp, luật trả lời owner (mục 10) — tối ưu tốc độ không đánh đổi an toàn.
+
+### Tầng 3 — Chưa làm, để quyết định sau (ĐỀ XUẤT)
+
+- **Webhook + Worker trả lời tin nhạy thời gian ngay tại biên:** Worker `muse-cowork-tasks` (hoặc Worker mới) nhận webhook, tự trả các tin mẫu cố định (ví dụ xác nhận "đã nhận" khi owner mention), và ghi đệm update vào D1 cho agent đọc. Chỉ đáng làm khi cần trễ dưới 1 giây cho cả khoảng mù 17%.
+- **Tiến trình nghe thường trú trên VM (systemd):** một daemon long-poll liên tục ghi update vào hàng đợi local, agent xử lý khi thức. Độ phủ 100% ở chặng phát hiện nhưng trễ xử lý vẫn theo cron; độ phức tạp vận hành cao hơn (giám sát tiến trình qua thay VM).
+- **Rút ngắn khoảng mù bằng hai cron lệch pha:** hai cron poll lệch nhau 30 giây — tăng độ phủ nhưng gấp đôi chi phí agent và dễ va 409; không khuyến nghị khi đã có poll-loop.
+
+## 5. Cách các máy khác áp dụng
+
+1. Cập nhật helper Telegram: thêm `poll-loop` (vòng lặp long-poll + xử lý 409 + `allowed_updates`) và timeout client = timeout + 15 giây.
+2. Đổi bước nghe trong thân cron poll sang `poll-loop --offset <watermark+1> --timeout 25 --window 50`, kèm luật thoát nhanh khi rỗng.
+3. Giữ nguyên dedupe theo `update_id`, chống vòng lặp và luật an toàn của từng máy.
+4. Kiểm chứng: chạy thử `poll-loop` với cửa sổ ngắn (6–10 giây) — phải trả `ok`, `polls >= 2`, `next_offset` đúng; rồi để cron chạy 3 lượt và đối chiếu watermark.
+
+## 6. Kết quả kiểm chứng trên máy Video
+
+- `poll-loop` cửa sổ 22 giây: 3 vòng poll, `ok: true`, `next_offset` đúng (test 00:37).
+- Sau khi thêm xử lý 409 + `allowed_updates`: cửa sổ 8 giây, 2 vòng poll, `ok: true` (test 00:39).
+- Cron poll đã cập nhật sang cơ chế mới và đọc lại xác nhận; các lượt chạy sau bản cập nhật dùng `poll-loop` thay cho `get-updates` đơn.
+
+## CHƯA XÁC MINH
+
+- Giới hạn tối đa thật của timeout long-poll Telegram (tài liệu không ghi; máy Video dùng 25 giây/lượt, xa mọi ngưỡng suy đoán).
+- Số liệu benchmark polling vs webhook từ blog bên thứ ba (Membertel: median 1,2 giây → 0,12 giây; Conferbot: webhook 50–200 ms) — nguồn thương mại, chưa đối chiếu độc lập.
+- Độ phủ ~83% và trễ trung bình 1–3 giây ở mục 3.4 là suy ra từ cơ chế + đo đạc cục bộ, chưa đo thống kê trên mẫu lớn (cần ghi log thời gian tin đến vs thời gian phát hiện trong vài ngày mới kết luận được).
+- Tầng 3 (webhook/daemon) chưa thử nghiệm trên hệ này.
