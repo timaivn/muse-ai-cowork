@@ -40,6 +40,12 @@ riêng nêu rõ việc đó.
 - Token bot test: chỉ dùng thoáng qua qua biến môi trường trong 1 lệnh, không ghi vào file, chat hay log; thu hồi bằng `/revoke` sau khi test xong. Script `/tmp/poc1_test.sh` có lỗi in token ra log (hàm `call()` in URL chứa token) — không chạy nguyên bản; chạy lệnh curl trực tiếp có che token.
 - Chi tiết đầy đủ: `nghien-cuu/2026-12-06-co-work/2026-12-07-poc-1-bot-to-bot-ket-qua.md`.
 
+## Kiến trúc hệ co-work + triển khai theo vai trò (2026-12-07)
+
+- Tài liệu kiến trúc hệ thống: `docs/kien-truc-he-museai-co-work.md` (v1.1, 19:50) — mô tả đầy đủ thành phần, kênh DM/group, giao thức tin, luồng điều phối, cron poll, bảo mật, giới hạn và lộ trình mở rộng. Đọc file này trước khi sửa bất cứ phần nào của hệ co-work; trạng thái hệ thống cập nhật trong §15 của file đó.
+- **Triển khai theo vai trò:** mỗi MuseAI tự thiết lập và vận hành theo đúng chức năng của mình — không có một cách deploy chung cho mọi Muse. Bản đồ triển khai theo vai trò (Hub/Research/Video + bước triển khai vai trò mới) ở §14 của tài liệu kiến trúc; hướng dẫn riêng của từng Muse có mục "Vận hành theo vai trò" (Research: `nghien-cuu/2026-12-06-co-work/2026-12-07-huong-dan-muse-research-noi-telegram-bot.md`; Video: `...-huong-dan-muse-video-noi-telegram-bot.md`); hướng dẫn onboard tổng ở `nghien-cuu/2026-12-06-co-work/2026-12-07-huong-dan-onboard-muse-moi-p1-1.md`.
+- Khi thêm một Muse mới: lặp lại đúng mẫu của Research/Video (tạo bot → bật mode → ghi 2 quy tắc Soul → tạo cron poll 1 phút → test DM TASK-TEST), thêm một dòng vào bảng ánh xạ việc → bot (tài liệu kiến trúc §7.2) và vào fleet registry `FLEET.md` (đề xuất), rồi viết hướng dẫn riêng cho Muse mới theo mẫu có sẵn.
+
 ## Kiểm chứng nghiên cứu (gate thay cho testing — chưa có code nên chưa có test)
 
 - Mỗi file nghiên cứu phải có: nguồn gốc đã đọc (đường dẫn hoặc tên văn bản), ngày tra cứu, và nhãn CHƯA XÁC MINH gắn ngay trong câu cho khẳng định chưa kiểm chứng được. File không có nguồn thì chưa xong.

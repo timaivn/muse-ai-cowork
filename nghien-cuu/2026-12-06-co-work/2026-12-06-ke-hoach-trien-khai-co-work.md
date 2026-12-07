@@ -94,6 +94,7 @@ Mục tiêu: chứng minh được (a) truy cập hợp pháp, (b) 1 tài khoả
 - **Nguồn:** doc 05 + doc 06; spec 09 §9.1–§9.2 (R2 + HITL, FACT theo Guidelines §3.3 snippet trang gốc).
 
 ### P0-7 — Gate cuối Phase 0 (quyết định có vào Phase 1 không)
+- **Trạng thái: ✅ GATE ĐÃ PASS 07/12 15:21** — founder xác nhận "vào Phase 1" bằng lời của chính mình ("Confirm", 15:21). 7 quyết định: #1, #2 xong từ trước; #3, #4, #6 đã quyết 15:18–15:20 (3 Muse: orchestrator + research + video; 3 ghế Power $60/tháng; user solo owner + IT); #5 để Phase 2; #7 để P1-5. Posture: vào Phase 1 với tư thế hiện tại (P0-6 chưa áp, theo quyết định 06/12 20:53 "cứ để permission vậy"). **Phase 1 MỞ từ 15:21.**
 - **Làm gì:** founder xác nhận: (a) truy cập hợp pháp (P0-1 pass), (b) test năng lực pass (P0-2), (c) connector đã check (P0-3), (d) opt-out đã rõ (P0-4), (e) board + Soul xong (P0-5), (f) posture chặt đã đặt (P0-6). Đồng thời founder trả lời 7 quyết định còn chờ của doc 07 (ít nhất 4 mục đầu: lộ trình truy cập, nền tảng board, mảng pilot đầu tiên, ngân sách/số ghế).
 - **Cần gì:** bản tổng hợp kết quả P0-1–P0-6 (1 trang, có ngày).
 - **Tiêu chí xong:** founder trả lời "vào Phase 1" bằng lời của chính mình, kèm ngày; hoặc "dừng" kèm lý do.
@@ -102,14 +103,14 @@ Mục tiêu: chứng minh được (a) truy cập hợp pháp, (b) 1 tài khoả
 
 ## Phase 1 — Pilot nhỏ (tuần 2–5, 3–5 người, 1 mảng kinh doanh)
 
-Mảng pilot gợi ý trong doc 07: content/marketing hoặc ops/email-calendar. Mảng nào là 1 trong 7 quyết định founder còn chờ — phải chốt ở gate P0-7 trước khi bắt đầu Phase 1.
+Mảng pilot ĐÃ QUYẾT 07/12 15:20: pipeline nội dung/video — 3 Muse: orchestrator (Muse này) + research + video production. (Doc 07 gợi ý content/marketing hoặc ops/email-calendar; user chọn pipeline video.)
 
 ### P1-1 — Onboard 3–5 người theo checklist + matrix (doc 05 + doc 07)
 - **Làm gì:** mỗi người pilot: tạo/xác nhận tài khoản Muse riêng (không dùng tài khoản chung), nối connector tối thiểu theo vai trò (matrix vai trò ↔ connector), đặt posture phê duyệt như P0-6, bật training opt-out (nếu P0-4 xác minh là có), viết Soul + memory chuẩn theo vai trò.
 - **Cần gì:** danh sách 3–5 người + vai trò của từng người; matrix vai trò ↔ connector (doc 05); tài khoản Google của từng người (nếu dùng Google Workspace).
 - **Tiêu chí xong:** checklist onboard từng người đều tick đủ (tài khoản riêng, connector đúng vai trò, posture chặt, opt-out, Soul đã lưu); 0 tài khoản chung.
 - **Cổng phê duyệt riêng:** user/founder phê duyệt **danh sách người pilot + matrix vai trò ↔ connector** trước khi onboard người đầu tiên; mỗi người tự phê duyệt **việc nối connector trên tài khoản của chính mình** (không ai nối thay người khác).
-- **Nguồn:** doc 07 Phase 1; doc 05 (onboard, Soul, memory). **SUY LUẬN:** doc 07 không ghi ai làm "IT" (1 trong 7 quyết định còn chờ) — kế hoạch này giả định founder chỉ định 1 người làm IT trước P1-1; nếu chưa có người IT thì P1-1 chưa bắt đầu được.
+- **Nguồn:** doc 07 Phase 1; doc 05 (onboard, Soul, memory). **Đã quyết 07/12 15:18:** "IT" là chính founder (user solo) — tự làm onboard, connector, review 6 tháng, offboard. Không cần chỉ định thêm người.
 
 ### P1-2 — Vận hành email bus + luật board (doc 02 mẫu A+B, doc 04)
 - **Làm gì:** bật email bus (Gmail connector, subject `[MUSE-TASK-NNN] <title>`, tối đa 5 email/thread) + luật board (claim/hold chống trùng việc, 1-writer-per-row, Evidence bắt buộc — "done mà không có evidence thì không tính", Gate none/founder/dept-lead).
@@ -213,10 +214,10 @@ Chỉ bắt đầu khi gate P1-7 pass. Mọi bước Phase 2 đều cần phê d
 |---|---|---|---|
 | 1 | Lộ trình truy cập (VN) | Phase 0 (P0-1) | ✅ PASS theo quyết định founder 06/12 17:21; SSOT/ADR về Muse tại VN bỏ qua theo quyết định founder 07/12 14:40 (đã dùng được bình thường) |
 | 2 | Nền tảng board | Phase 0 (P0-5) | ✅ Xong — Google Sheets, tài khoản ybaohiem (board `/MuseAI/`, Sheet `1yEj1YCZLg6x7YQRmd4qg_VIKtde2oCMllu3rnUUf8uU`); board doitactimai còn — 2 board, chưa quyết xóa/giữ |
-| 3 | Mảng pilot đầu tiên | Phase 1 (trước P1-1) | ⏳ CHƯA QUYẾT — Gợi ý: content/marketing hoặc ops/email-calendar |
-| 4 | Ngân sách / số ghế | Phase 0 (P0-7) | ⏳ CHƯA QUYẾT — giá đã nghiên cứu 07/12: Power $20/tháng, pilot 3–5 người $60–100/tháng (file `2026-12-07-gia-goi-muse-cho-p0-7.md`); câu hỏi mua từ VN đã bỏ qua theo quyết định founder 14:40 |
+| 3 | Mảng pilot đầu tiên | Phase 1 (trước P1-1) | ✅ ĐÃ QUYẾT 07/12 15:20 — 3 Muse: orchestrator + research + video production (pipeline nội dung/video) |
+| 4 | Ngân sách / số ghế | Phase 0 (P0-7) | ✅ ĐÃ QUYẾT 07/12 15:20 — 3 ghế, mặc định Power $20/tháng = $60/tháng ($720/năm); user solo nên 3 ghế = 3 Muse của riêng anh |
 | 5 | Muse Code CLI song song cho dev | Phase 2 (trước P2-3) | Muse Code là sản phẩm khác app Muse (GLOSSARY); cần quyết riêng |
-| 6 | Ai là "IT" | Phase 1 (trước P1-1) | ⏳ CHƯA QUYẾT — Người chịu trách nhiệm onboard, connector, review 6 tháng, offboard |
+| 6 | Ai là "IT" | Phase 1 (trước P1-1) | ✅ ĐÃ QUYẾT 07/12 15:18 — user solo, tự làm owner + IT (onboard, connector, review 6 tháng, offboard) |
 | 7 | Bật/tắt kênh WhatsApp | Phase 1 (P1-5) | Chỉ làm kênh thông báo cho người, không điều khiển Muse |
 
 ## Rủi ro còn mở (ghi nhận, chưa có phương án trong zip)
