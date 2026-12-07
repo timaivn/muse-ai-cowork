@@ -189,13 +189,13 @@ Không có DM 1-1 bot↔bot (conversations.open → cannot_dm_bot).
 ## 7. CHƯA XÁC MINH
 
 - **U-01 — Dạng `chat_id` chính xác cho DM bot-to-bot ở tầng Bot API HTTP** (username `@tenbot` là cách đọc từ changelog 10.0; chưa test live) và việc có cần bot nhận từng `/start` bot gửi hay không. Kiểm chứng: PoC-1.
-- **U-02 — Managed bot có tính vào trần 20 bot/tài khoản Telegram không.** Kiểm chứng: PoC-3.
+- **U-02 — ĐÃ TRẢ LỜI (PoC-3, 2026-12-07): CÓ, managed bot tính vào trần bot sở hữu của tài khoản tạo nó.** Trần mặc định 20, Premium 40 (trang config chính thức `core.telegram.org/api/config`). Managed bot không phải đường vòng qua trần; chỉ tiết kiệm thao tác tạo/xoay token.
 - **U-03 — Bot có @mention được bot khác để kích hoạt Guest Mode không** (tài liệu chỉ nói user @mention bot). Kiểm chứng: test live guest query với người triệu hồi là bot.
 - **U-04 — Trang mô tả Bot API đơn giản về bot-to-bot** (`core.telegram.org/bots/features#bot-to-bot-communication`): crawler không lưu được ngày 2026-12-07; chưa đọc được bản này, chỉ đọc được bản MTProto + changelog. Kiểm chứng: đọc lại khi crawler truy cập được, hoặc đọc qua trình duyệt.
 - **U-05 — Câu FAQ "bots will not be able to see messages from other bots regardless of mode"** vẫn còn trên trang FAQ chính thức, mâu thuẫn với trang bot-to-bot + changelog 2026. Chưa rõ FAQ sẽ được cập nhật hay bot-to-bot có giới hạn chưa ghi. Kiểm chứng: PoC-1 (test live là bằng chứng quyết định, không phải FAQ).
 - **U-06 — Custom connector của Muse có giữ được WebSocket dài (Slack Socket Mode) không**, hay chỉ làm được request/response + poll theo cron. Kiểm chứng: hỏi/đọc tài liệu custom connector + test 1 connector giữ WS thử (cần phê duyệt riêng).
 - **U-07 — `chat.postMessage` DM trực tiếp tới user ID của một bot Slack khác còn sống** có thành công không (test hiện có chỉ thử bot của chính app và bot đã xóa). Kiểm chứng: PoC-5.
-- **U-08 — Tài khoản Telegram nào sở hữu fleet bot** (founder hay tài khoản công ty riêng) và ai giữ danh sách token — quyết định của founder, chưa có.
+- **U-08 — ĐÃ QUYẾT ĐỊNH (founder, 2026-12-07 13:33): tài khoản @phongpheovnn sở hữu fleet bot (teleteam).** Phương án A trong PoC-3. Nếu cần slot thì founder tự xóa bớt bot. Danh sách token: ghi vào Drive `/MuseAI/05-CONNECTORS.md`; token từng bot nằm trong Secure Vault của Muse đó.
 - **U-09 — Grant Sentinel nào cho endpoint `api.telegram.org`** (task-scoped hay perpetual) để polling không bị hỏi duyệt liên tục — chưa quyết; perpetual cho endpoint gửi tin là quyết định nhạy cảm, cần founder duyệt riêng.
 - **U-10 — Gói Slack nào đủ cho fleet** (Free có đủ lịch sử/quyền không) và chi phí nếu cần Business+ — chưa tra giá Slack; chỉ biết Slackbot AI đòi Business+/Enterprise+ (trang marketing).
 - **U-11 — Hành vi thật của Muse khi poll `getUpdates`/`conversations.history` qua custom connector** (độ trễ cron thực tế, Sentinel hỏi duyệt thế nào, token lưu ra sao) — chưa từng chạy thử; PoC-2 chỉ mô phỏng bằng script ngoài VM.
