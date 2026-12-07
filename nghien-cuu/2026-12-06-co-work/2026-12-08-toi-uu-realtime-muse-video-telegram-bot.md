@@ -84,9 +84,33 @@ Thân cron là prompt cho worker agent; viết lại theo 4 nguyên tắc: (a) l
 - Sau khi thêm xử lý 409 + `allowed_updates`: cửa sổ 8 giây, 2 vòng poll, `ok: true` (test 00:39).
 - Cron poll đã cập nhật sang cơ chế mới và đọc lại xác nhận; các lượt chạy sau bản cập nhật dùng `poll-loop` thay cho `get-updates` đơn.
 
+## 9. Bổ sung 2026-12-08 00:46–00:55 (+07) — Tầng 3: daemon thường trú, mục tiêu trễ dưới 1 giây
+
+Theo yêu cầu tiếp của owner (giảm trễ tối đa về mức 1 giây), máy Video đã triển khai thêm tầng 3:
+
+**Kiến trúc 2 lớp "tai — não":**
+- *Tai:* `telegram_daemon.py` (trong connector custom.telegram-bot) chạy thường trú, giữ long-poll `getUpdates` (timeout 50 giây) mở liên tục và độc quyền — Telegram trả update ngay khi có tin, nên trễ phát hiện ≈ 0 giây trong lúc daemon sống. Mọi update được ghi vào spool `hidden_files/telegram-spool.jsonl` kèm `received_at` và `detection_lag_s` (received_at − message.date) để đo trễ thật trên lưu lượng thật.
+- *Đường nhanh (fast path):* daemon tự trả lời xác nhận cho đúng một mẫu hẹp — owner (ID 1050057272, người thật) mention/reply bot trong group hoặc DM kèm ý ping/hỏi trạng thái (khớp từ khóa ping/chạy/online/trạng thái/status/alo/…) — bằng tin ký tên `[từ: TìmAI Video/Video | ONLINE | …]`. Ngân sách: phát hiện ~0 giây + 1 round-trip sendMessage (~0,2–0,5 giây) ⇒ xác nhận đến nơi **dưới 1 giây**. Ngoài mẫu này daemon không tự trả lời bất cứ nội dung nào.
+- *Não:* cron poll 1 phút không gọi getUpdates nữa (tránh 409 với daemon) mà đọc spool xử lý như cũ (dedupe, schema, duyệt, NOTE); chỉ fallback sang poll-loop khi spool/state im lặng quá 3 phút (dấu hiệu daemon chết).
+- *Giám sát:* cron watchdog 5 phút kiểm tra pid daemon, chết thì khởi động lại từ môi trường agent và báo owner khi có sự cố.
+
+**Ngân sách trễ sau tầng 3 (phần nào đạt 1 giây, phần nào không):**
+
+| Đoạn đường | Trễ sau tầng 3 | Đạt ≤1 giây? |
+|---|---|---|
+| Telegram → daemon phát hiện | ~0 giây (long-poll thường trú) | Có |
+| Xác nhận ping/trạng thái của owner | ~0,2–1 giây | Có |
+| Agent đọc spool và bắt đầu xử lý nội dung | ≤ chu kỳ cron 1 phút | Không — nút thắt còn lại là nhịp thức của agent, không phải Telegram |
+| Hoàn thành một việc thật (suy luận + duyệt + công cụ) | hàng chục giây trở lên | Không — bản chất của agent LLM |
+
+Muốn kéo cả đoạn "agent bắt đầu xử lý" xuống gần 1 giây thì cần cơ chế đánh thức agent theo sự kiện (hook theo dõi spool thay đổi) — hook của runtime thăm dò theo chu kỳ riêng, chưa kiểm chứng được chu kỳ đó đủ dày hay không; ghi ở mục CHƯA XÁC MINH.
+
+**Bài học hạ tầng trên VM này (đã kiểm chứng bằng chạy thật):** systemd *user* service không dùng được (không có user bus: "Failed to connect to bus"). systemd *system* service chạy được nhưng tiến trình không thừa hưởng môi trường mạng ra ngoài (egress proxy) của phiên agent: bản đầu kẹt im lặng vì `HOME` trỏ khác khiến đường dẫn state/log sai; bản sau lộ rõ `URLError` lặp lại vì thiếu proxy của phiên agent. Thông tin proxy của phiên là thông tin phiên, không sao chép vào unit file. Kết luận: daemon kiểu này phải được khởi động từ chính môi trường agent (tiến trình nền `setsid nohup`) và được watchdog cron (cũng chạy trong môi trường agent) giám sát/khởi động lại; đổi lại, máy ảo thay mới sẽ làm daemon chết và watchdog dựng lại trong tối đa ~5 phút.
+
 ## CHƯA XÁC MINH
 
 - Giới hạn tối đa thật của timeout long-poll Telegram (tài liệu không ghi; máy Video dùng 25 giây/lượt, xa mọi ngưỡng suy đoán).
 - Số liệu benchmark polling vs webhook từ blog bên thứ ba (Membertel: median 1,2 giây → 0,12 giây; Conferbot: webhook 50–200 ms) — nguồn thương mại, chưa đối chiếu độc lập.
 - Độ phủ ~83% và trễ trung bình 1–3 giây ở mục 3.4 là suy ra từ cơ chế + đo đạc cục bộ, chưa đo thống kê trên mẫu lớn (cần ghi log thời gian tin đến vs thời gian phát hiện trong vài ngày mới kết luận được).
-- Tầng 3 (webhook/daemon) chưa thử nghiệm trên hệ này.
+- Tầng 3 bản webhook (Cloudflare Worker) chưa thử nghiệm trên hệ này; bản daemon thường trú ĐÃ triển khai ngày 2026-12-08 (mục 9) nhưng mẫu đo `detection_lag_s`/`ack_lag_s` trên lưu lượng thật còn ít — cần vài ngày tích lũy trong spool mới kết luận thống kê được.
+- Chu kỳ thăm dò của hook runtime (nếu dùng hook để đánh thức agent theo spool) chưa kiểm chứng — chưa rõ có đủ dày để kéo trễ xử lý xuống gần 1 giây hay không.
