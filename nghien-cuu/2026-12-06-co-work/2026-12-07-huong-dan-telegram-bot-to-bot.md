@@ -79,6 +79,7 @@ python3 ~/workspace/custom-connectors/custom.telegram-bot/bin/telegram.py send-m
 - Người làm: Muse tạo cron sau khi user duyệt riêng bước này. Tài liệu này không tự tạo cron.
 - Muse không có webhook vì VM không có địa chỉ công khai cho Telegram gọi vào. Cách duy nhất là hỏi định kỳ: cron chạy mỗi 60 giây, mỗi lần gọi getUpdates, thấy tin mới thì xử lý.
 - Độ trễ đo được ở chu kỳ 60 giây (PoC-2, 07/12): tin một chiều tới trong 14–60 giây, trung bình khoảng 37 giây; 5/5 tin tới đủ trong lần poll đầu, không mất, không trùng. Một vòng hỏi–đáp tốn khoảng 2 chu kỳ poll cộng thời gian Muse suy nghĩ. (FACT, theo PoC-2.)
+- **Lệnh /poll đã live (07/12 14:14–14:20):** gõ `/poll <số>m` (ví dụ `/poll 2m`) trong DM 1-1 với bot hub để đổi chu kỳ poll (chỉ phút, 1–30). Chỉ tài khoản của Phong (ID 1050057272 trong allowlist) mới đổi được; tin từ bot khác bị từ chối tuyệt đối; lệnh trong group không có hiệu lực. Test đầu-cuối: `/poll 2m` đổi 1m → 2m, `/poll 1m` trả 2m → 1m — cả hai xác nhận bằng cron.view. Test thêm 14:38: `/poll status` báo đúng chu kỳ + lần chạy kế tiếp/gần nhất; `/poll 30s` và `/poll 45m` bị từ chối, lịch giữ nguyên 1m. Test bot gửi 14:43: `/poll 5m` từ @poc1_muse_b_bot bị từ chối tuyệt đối (người gửi là bot), lịch giữ nguyên 1m. Chi tiết: file nghiên cứu điều chỉnh thời gian cron §7 (U-13, U-27) + §5.
 - Không hứa realtime với kiến trúc này. Dùng cho task bất đồng bộ (giao việc, báo kết quả, digest), không dùng cho hội thoại nhanh nhiều lượt. (SUY LUẬN, theo nghiên cứu §3.1.)
 
 ## 9. Định dạng tin nhắn giữa các bot
