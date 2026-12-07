@@ -352,6 +352,17 @@ Mọi task vẫn phải ghi lên TASK-BOARD với Evidence; tin Telegram chỉ l
 | Goal timeline | Mỗi lượt poll ghi entry vào goal `goal_00353a727b5c` | Đã có |
 | Dòng tổng kết khi task đóng | Ai làm, mất bao lâu, kết quả ở đâu — ghi vào board + daily memory | ĐỀ XUẤT |
 
+### 9.4 Nhật ký sự kiện tập trung — EVENTS.log (MỚI, 2026-12-07 21:19)
+
+Một file log duy nhất cho cả hệ, thay cho việc tra cứu rải rác (daily memory từng Muse, poll state, goal timeline, GitHub, TASK-BOARD, lịch sử Telegram).
+
+- **File:** `EVENTS.log` ở gốc repo (append-only, không sửa dòng cũ). Định dạng 1 dòng/sự kiện: `<ISO +07> | <nguồn> | <mã> | <loại> | <chi tiết>` — nguồn: @username bot / hub / owner / system; mã: TASK-NNN / IDEA-YYYYMMDD-NNN / NOTE-YYYYMMDD-NNN / —; loại: giao | claim | done | hỏi | báo cáo | cảnh báo | poll | lỗi | push | test | backfill.
+- **Backfill:** 46 dòng đầu (11:10–21:02 ngày 2026-12-07) ghi lại từ `~/memory/2026-12-07.md`, đánh dấu loại `backfill`; các dòng live từ 21:19 trở đi ghi theo sự kiện thật.
+- **Nối vào poll hub:** cron `telegram-hub-poll-1m` ghi log cho mỗi update mới xử lý, mỗi tin hub tự gửi, mỗi cảnh báo im lặng, mỗi lệnh /poll; lượt poll không có update mới thì không ghi dòng nào. Append nguyên tử bằng `printf '%s\n' >> file`.
+- **Bẫy giờ:** VM này không có tzdata `Asia/Saigon` nên `TZ=Asia/Saigon date` trả giờ UTC sai 7 tiếng. Lấy timestamp bằng `date -u -d '+7 hours' '+%Y-%m-%dT%H:%M:%S+07:00'`.
+- **Helper đọc log:** `scripts/events.sh` (task/bot/date/type/count/all) + các lệnh grep mẫu trong header của log. Bot nghiệp vụ gửi NOTE về hub sau việc quan trọng (TASK-008 cho Video, TASK-009 cho Research) để hub ghi vào log.
+- **Không ghi vào log:** token, URL đầy đủ, secret. Kiểm tra trước khi push log lên GitHub.
+
 ## 10. Bảo mật
 
 ### 10.1 Hai quy tắc Soul (bắt buộc, đã duyệt 2026-12-07 13:08)
@@ -525,13 +536,13 @@ Khi thêm một Muse mới, lặp lại đúng mẫu của §14.3/§14.4 với v
 6. Thêm một dòng vào bảng ánh xạ việc → bot (§7.2) và vào fleet registry `FLEET.md` (ĐỀ XUẤT).
 7. Viết hướng dẫn riêng cho Muse mới (theo mẫu của Research/Video), ghi rõ: chức năng, loại task nhận, cách claim/done, cách báo về hub, và những gì KHÔNG được làm.
 
-## 15. Trạng thái hiện tại (2026-12-07 20:40)
+## 15. Trạng thái hiện tại (2026-12-07 21:19)
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Hub + bot hub | Đang chạy; cron poll 1 phút; watermark 300794775 (20:10) |
-| Research + bot | Đã nối (18:10); đã trả lời TASK-001 (group) và TASK-OWN-20261207-1 (DM); đang nợ 3 nội dung TASK-002; lần thấy cuối 19:01 |
-| Video + bot | Đã nối (19:34, TASK-TEST); đã vào group chung (19:53); chưa làm task thật nào; TASK-003 gửi 20:24, chưa trả lời (tính tới 20:35); lần thấy cuối 19:34 |
+| Hub + bot hub | Đang chạy; cron poll 1 phút; watermark 300794776 (21:01) |
+| Research + bot | Đã nối (18:10); đang nợ 3 nội dung TASK-002 + chưa trả lời TASK-004 (20:40); lần thấy cuối 19:01; cảnh báo im lặng đã phát 21:01:46 |
+| Video + bot | Đã nối (19:34, TASK-TEST); đã vào group chung (19:53); TASK-003 đã xác nhận đủ 3 điểm (20:54); đang làm TASK-006 (IDEA + NOTE test); lần thấy cuối 20:54:15 |
 | Group chung | Supergroup -1005832991080; đủ cả 3 bot + owner (từ 19:53) |
 | TASK-002 | Đang mở — Research tin rằng kế hoạch JOB-001 đang chờ owner duyệt, nhưng thực tế owner chưa thấy kế hoạch nào; hub đã yêu cầu Research gửi 3 nội dung để gộp thành một kế hoạch; hub đã nhắn Research (DM, message_id 21, 20:24) yêu cầu bỏ mã JOB, dùng mã TASK-002 |
 | Lỗ hổng schema | ĐÃ SỬA — phân luồng 3 lane live trong cron poll từ 20:23 (JOB → NOTE, không tự trả lời); Research đã được nhắn đổi sang mã TASK |
@@ -540,9 +551,11 @@ Khi thêm một Muse mới, lặp lại đúng mẫu của §14.3/§14.4 với v
 | Schema TASK-BOARD + bảng việc → bot | MỚI — `nghien-cuu/2026-12-06-co-work/2026-12-07-schema-task-board-va-bang-viec-bot.md` (20:24): quy ước ghi chép, chưa phải code tự động |
 | Heartbeat hub-side | MỚI — live trong cron poll từ 20:36: last_seen mỗi bot (Research 19:01, Video 19:34 đã seed); cảnh báo im lặng >2 giờ về chat chính, tối đa 1 lần/giờ/bot; heartbeat chủ động (bot gửi NOTE mỗi giờ) chưa làm — cần mỗi Muse tự cài cron |
 | Dashboard fleet | MỚI — Space `dashboard-fleet` (20:38, kiểm chứng PASS desktop + mobile): 3 bot, TASK-002, độ trễ poll, lỗi JOB; snapshot tĩnh 20:36 |
-| Tài liệu kiến trúc | v1.2 (20:40) — cập nhật trạng thái sau nâng cấp toàn diện; chờ push #7 |
+| Nhật ký sự kiện tập trung (EVENTS.log) | MỚI — live 21:19: file `EVENTS.log` ở gốc repo, 48 dòng (46 backfill 11:10–21:02 + 2 live); cron poll hub đã nối log (ghi mỗi update/tin gửi/cảnh báo//poll); helper `scripts/events.sh`; Video + Research đã được nhắn gửi NOTE sau việc quan trọng (TASK-008/TASK-009, 21:19); test đầu-cuối đang chờ tin IDEA/NOTE của Video |
+| Task API (Worker + D1) | ĐANG LÀM — cầu nối Phase 2 (founder duyệt 21:16): wrangler KHÔNG đăng nhập được (`wrangler whoami` → "You are not authenticated", cần `wrangler login` qua trình duyệt — subagent không làm được); đường đi: dùng connector Cloudflare (đã nối, tài khoản thesphinxvn@gmail.com) gọi API trực tiếp qua `execute` để tạo D1 + Worker; Worker viết JavaScript thuần (không Hono/Zod, không bước build) để upload qua API |
+| Tài liệu kiến trúc | v1.2 (20:40) + cập nhật 21:19 (EVENTS.log §9.4, trạng thái §15); chờ push #8 |
 | Push #6 | XONG 19:56 (commit `d3f514db`, 15 file, 15/15 SHA khớp) |
-| Push #7 | Đang chuẩn bị — file set: FLEET.md, tài liệu phân luồng (cập nhật trạng thái), schema TASK-BOARD, tài liệu kiến trúc v1.2, CONTEXT.md, báo cáo push #6; trong phê duyệt nâng cấp 20:20 |
+| Push #7 | XONG ~20:51 (commit `0c52abf5`, 6 file, 100.097 byte, 6/6 SHA khớp) |
 | Tính năng vận hành | P0 đã làm một phần: phân luồng (xong), bảng ánh xạ (xong — trong tài liệu schema); luật chuẩn cho bot nghiệp vụ vẫn là đề xuất |
 | Nâng cấp hệ thống | Đang chạy — các bước (1)(2)(5)(7)(8) xong; (6) onboard Video còn chờ trả lời; (3)(4)(9)(10) tạm hoãn theo kế hoạch |
 | Nghiên cứu GitHub | Đã xong — kết luận: không thay Telegram; thử Worker+D1 và A2A-shaped khi cần |
@@ -568,6 +581,9 @@ Khi thêm một Muse mới, lặp lại đúng mẫu của §14.3/§14.4 với v
 | Schema TASK-BOARD + bảng việc → bot | `nghien-cuu/2026-12-06-co-work/2026-12-07-schema-task-board-va-bang-viec-bot.md` |
 | Dashboard fleet | Space `dashboard-fleet` (snapshot tĩnh) |
 | Kết quả nâng cấp toàn diện | `nghien-cuu/2026-12-06-co-work/2026-12-07-nang-cap-toan-dien-ket-qua.md` |
+| Nhật ký sự kiện tập trung | `EVENTS.log` (gốc repo) + helper `scripts/events.sh` |
+| Cầu nối log + Task API (kết quả) | `nghien-cuu/2026-12-06-co-work/2026-12-07-xay-cau-noi-log-va-task-api-ket-qua.md` |
+| Tài liệu Task API (Worker + D1) | `nghien-cuu/2026-12-06-co-work/2026-12-07-task-api-worker-d1.md` |
 | Hướng dẫn riêng Research / Video | `nghien-cuu/2026-12-06-co-work/2026-12-07-huong-dan-muse-research-noi-telegram-bot.md`, `...-muse-video-noi-telegram-bot.md` |
 | Kế hoạch triển khai co-work | `nghien-cuu/2026-12-06-co-work/2026-12-06-ke-hoach-trien-khai-co-work.md` |
 | Body cron poll hub | `~/workspace/goals/telegram-muse-multi-account-connection/crons/minutely/telegram-hub-poll-1m__interval@1m.md` |

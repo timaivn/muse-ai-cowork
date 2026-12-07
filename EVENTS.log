@@ -1,0 +1,64 @@
+# EVENTS.log — Nhật ký sự kiện tập trung hệ MuseAI Co-work (teleteam)
+# Định dạng 1 dòng/sự kiện: <ISO +07> | <nguồn> | <mã> | <loại> | <chi tiết>
+# nguồn: @username bot | hub | owner | system
+# mã: TASK-NNN | IDEA-YYYYMMDD-NNN | NOTE-YYYYMMDD-NNN | — (không có mã)
+# loại: giao | claim | done | hỏi | báo cáo | cảnh báo | poll | lỗi | push | test | backfill
+# Quy tắc: append-only, không sửa dòng cũ; không ghi token/URL đầy đủ/secret vào log.
+# Đọc log: xem helper ~/workspace/musAI/scripts/events.sh
+#   grep theo mã:  grep 'TASK-002' EVENTS.log
+#   grep theo bot: grep '@museai_video_bot' EVENTS.log
+#   grep theo ngày: grep '^2026-12-07' EVENTS.log
+#   grep theo loại: grep '| cảnh báo |' EVENTS.log
+# Dòng backfill: sự kiện cũ ghi lại từ nhật ký ngày (~/memory/2026-12-07.md), giờ lấy theo biên bản ngày.
+# Dòng live: sự kiện ghi trực tiếp bởi lượt poll hub từ lúc log chạy (sau 2026-12-07 21:xx).
+2026-12-07T11:10:00+07:00 | owner | — | backfill | Founder chốt phương án 1 (hub + 1 bot/Muse, pilot 2–3)
+2026-12-07T11:23:00+07:00 | hub | — | backfill | PoC-1 hoàn thành: DM 2 chiều PASS, group mention+reply PASS
+2026-12-07T11:36:00+07:00 | hub | — | backfill | PoC-2 hoàn thành: poll 60s, 5/5 tin tới đủ, độ trễ một chiều 14–60s (TB ~37s)
+2026-12-07T12:34:00+07:00 | hub | — | backfill | Connector custom.telegram-bot hoàn thành + kiểm chứng đầu-cuối (DM hub↔bot test)
+2026-12-07T12:41:00+07:00 | hub | — | push | Push #2 xong: commit c99fb297, 10 file
+2026-12-07T13:02:00+07:00 | hub | — | backfill | Cron telegram-hub-poll-1m tạo (chu kỳ 1 phút)
+2026-12-07T13:04:00+07:00 | hub | — | poll | Lượt poll đầu xong, watermark 300794746
+2026-12-07T13:32:00+07:00 | hub | — | backfill | PoC-3 hoàn thành: managed bot tính vào trần 20 (Premium 40)
+2026-12-07T13:43:00+07:00 | hub | — | backfill | PoC-4 hoàn thành: ping-pong đúng 3 vòng rồi dừng, không trùng
+2026-12-07T14:10:00+07:00 | hub | — | backfill | U-01 trả lời: cron.update không cần bấm duyệt tay
+2026-12-07T14:20:00+07:00 | owner | /poll | backfill | /poll live: đổi 1m↔2m OK; bot gửi /poll bị từ chối tuyệt đối
+2026-12-07T15:01:00+07:00 | hub | — | push | Push #4 xong: commit 72507bf0, 7 file, 7/7 SHA khớp
+2026-12-07T15:18:00+07:00 | owner | — | backfill | P0-7 #6 quyết: user solo, owner + IT
+2026-12-07T15:20:00+07:00 | owner | — | backfill | P0-7 #3+#4 quyết: 3 Muse (orchestrator, research, video)
+2026-12-07T15:21:00+07:00 | owner | — | backfill | P0-7 gate xác nhận: vào Phase 1
+2026-12-07T15:31:00+07:00 | owner | — | backfill | 2 bot mới tạo: @museai_research_bot (9160395782), @museai_video_bot (9093674072)
+2026-12-07T15:37:00+07:00 | hub | — | push | Push #5 xong: commit b25ead59, 2 file hướng dẫn riêng
+2026-12-07T18:10:00+07:00 | @museai_research_bot | TASK-TEST | báo cáo | Research nối bot + gửi test DM tới hub (getMe + setMySettings OK)
+2026-12-07T18:19:00+07:00 | owner | — | backfill | Group 'MuseAI Co-work Test' tạo (owner + hub + Research)
+2026-12-07T18:20:00+07:00 | hub | TASK-001 | giao | TASK-001 gửi vào group (message_id 14)
+2026-12-07T18:25:00+07:00 | owner | — | backfill | Hub + Research lên admin → group thành supergroup -1005832991080
+2026-12-07T18:27:00+07:00 | hub | TASK-001 | giao | TASK-001 gửi lại vào supergroup (message_id 4)
+2026-12-07T18:28:00+07:00 | @museai_research_bot | TASK-TEST | báo cáo | Research trả lời trong group (online, sẵn sàng nhận task); TASK-001 hoàn thành
+2026-12-07T18:34:00+07:00 | owner | TASK-OWN-20261207-1 | giao | Owner nhờ hub điều phối với Research (giới thiệu + hướng dẫn config + fix tối ưu)
+2026-12-07T18:36:00+07:00 | @museai_research_bot | TASK-OWN-20261207-1 | báo cáo | Research trả lời DM giới thiệu, sẵn sàng nhận task nghiên cứu
+2026-12-07T18:57:00+07:00 | hub | TASK-002 | giao | TASK-002 gửi vào supergroup (message_id 12): Research giới thiệu + kiểm tra config + đề xuất fix tối ưu, chỉ báo cáo
+2026-12-07T19:01:00+07:00 | @museai_research_bot | JOB-20261207-002 | báo cáo | Research trả lời bằng mã JOB (không khớp schema TASK-NNN — lỗ hổng đã chứng minh)
+2026-12-07T19:34:00+07:00 | @museai_video_bot | TASK-TEST | báo cáo | Video nối Telegram, gửi TASK-TEST tới hub
+2026-12-07T19:53:00+07:00 | owner | — | backfill | Owner thêm @museai_video_bot vào group
+2026-12-07T19:55:00+07:00 | owner | TASK-OWN-20261207-3 | hỏi | Owner: "Vừa thêm đưá nào đó" — hub hỏi lại ai vừa được thêm
+2026-12-07T19:56:00+07:00 | hub | — | push | Push #6 xong: commit d3f514db, 15 file, 15/15 SHA khớp
+2026-12-07T20:04:00+07:00 | owner | TASK-OWN-20261207-4 | hỏi | Owner hỏi liệt kê thành viên group; hub trả lời đã nhận (helper không có lệnh liệt kê member)
+2026-12-07T20:10:00+07:00 | owner | TASK-OWN-20261207-5 | test | Test Telegram Web → hub: tin test gửi 20:10:24, hub trả lời trong ~40s; vòng lặp thông
+2026-12-07T20:20:00+07:00 | owner | — | backfill | Founder duyệt nâng cấp toàn diện (không hỏi tới khi xong)
+2026-12-07T20:23:00+07:00 | hub | — | backfill | Phân luồng 3 lane IDEA/TASK/NOTE live trong cron poll; Soul quy tắc 2 đổi sang mã luồng
+2026-12-07T20:24:00+07:00 | hub | — | backfill | FLEET.md + schema TASK-BOARD tạo; DM Research message_id 21 (bỏ mã JOB) + 22 (nhờ gửi IDEA test)
+2026-12-07T20:36:00+07:00 | hub | — | backfill | Heartbeat hub-side live trong cron poll (last_seen/last_seen_warn)
+2026-12-07T20:38:00+07:00 | hub | — | backfill | Dashboard fleet Space dashboard-fleet build xong, kiểm chứng PASS
+2026-12-07T20:40:00+07:00 | hub | TASK-004 | giao | TASK-004 gửi DM cho Research (tra cứu Bot API + gửi IDEA/NOTE + nhắn Video)
+2026-12-07T20:40:00+07:00 | hub | TASK-005 | giao | TASK-005 gửi DM cho Video (xác nhận sẵn sàng + trả lời TASK-003)
+2026-12-07T20:51:00+07:00 | hub | — | push | Push #7 xong: commit 0c52abf5, 6 file, 100.097 byte, 6/6 SHA khớp
+2026-12-07T20:54:15+07:00 | @museai_video_bot | TASK-005 | báo cáo | Video trả lời TASK-005 (message_id 26): sẵn sàng nhận việc; xác nhận TASK-003 đủ 3 điểm
+2026-12-07T20:55:00+07:00 | hub | TASK-006 | giao | TASK-006 gửi DM cho Video (message_id 28): nhờ gửi 1 tin IDEA + 1 tin NOTE test
+2026-12-07T21:01:00+07:00 | @museai_video_bot | TASK-006 | báo cáo | Video báo poll mới nhất không qua kiểm tra an toàn, dừng lại hỏi owner
+2026-12-07T21:01:46+07:00 | hub | — | cảnh báo | Research im lặng >2 giờ (lần thấy cuối 19:01); cảnh báo lần 1
+2026-12-07T21:02:00+07:00 | hub | TASK-007 | giao | TASK-007 gửi DM cho Video (message_id 29): xác nhận TASK-006 hợp lệ (cảnh báo nhầm), bảo Video bỏ qua kết quả bị gắn cờ và tiếp tục poll
+2026-12-07T21:19:24+07:00 | hub | TASK-008 | giao | TASK-008 gửi DM cho Video (message_id 30): hướng dẫn gửi NOTE về hub sau việc quan trọng để ghi EVENTS.log
+2026-12-07T21:19:24+07:00 | hub | TASK-009 | giao | TASK-009 gửi DM cho Research (message_id 31): hướng dẫn gửi NOTE về hub sau việc quan trọng; nhắc nợ TASK-002 + TASK-004
+2026-12-07T21:37:37+07:00 | hub | TASK-010 | giao | TASK-010 tạo trên Task API prod (201, trạng thái 'đã giao'): E2E Task API + IDEA/NOTE test cho Video; API https://muse-cowork-tasks.thesphinxvn.workers.dev
+2026-12-07T21:37:37+07:00 | hub | TASK-010 | giao | TASK-010 nhắn DM cho Video (message_id 33): báo task mới + URL API + lệnh curl claim/done; nếu Video không gọi được API thì báo lại để hub claim/done hộ
+2026-12-07T21:37:41+07:00 | @museai_video_bot | NOTE-20261207-001 | báo cáo | DM từ Video: đã áp dụng rule NOTE sau mỗi việc quan trọng (owner duyệt, theo TASK-008); chức năng Video Production theo tài liệu co-work
