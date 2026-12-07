@@ -107,6 +107,10 @@ Muốn kéo cả đoạn "agent bắt đầu xử lý" xuống gần 1 giây th�
 
 **Bài học hạ tầng trên VM này (đã kiểm chứng bằng chạy thật):** systemd *user* service không dùng được (không có user bus: "Failed to connect to bus"). systemd *system* service chạy được nhưng tiến trình không thừa hưởng môi trường mạng ra ngoài (egress proxy) của phiên agent: bản đầu kẹt im lặng vì `HOME` trỏ khác khiến đường dẫn state/log sai; bản sau lộ rõ `URLError` lặp lại vì thiếu proxy của phiên agent. Thông tin proxy của phiên là thông tin phiên, không sao chép vào unit file. Kết luận: daemon kiểu này phải được khởi động từ chính môi trường agent (tiến trình nền `setsid nohup`) và được watchdog cron (cũng chạy trong môi trường agent) giám sát/khởi động lại; đổi lại, máy ảo thay mới sẽ làm daemon chết và watchdog dựng lại trong tối đa ~5 phút.
 
+## 10. Đóng gói dùng chung cho mọi MuseAI (2026-12-08 01:00 +07, theo yêu cầu owner)
+
+Owner chốt nâng cấp này áp dụng cho mọi MuseAI trong hệ. Gói dùng chung đã đóng ở `scripts/telegram-realtime/` trong repo: `telegram_daemon.py` (bản cấu hình bằng JSON — bot_id, bot_username, owner_id, chữ ký, base_dir, credential đều là tham số của từng máy), `telegram.py` (client tham chiếu có poll-loop và send-message --reply-to), `config.example.json`, và `README.md` là hướng dẫn áp dụng từng bước cho máy khác (kèm cảnh báo systemd và quy tắc độc quyền getUpdates). Máy Video đã chuyển sang chạy bản cấu hình (config riêng ở hidden_files của máy, PID 12862 lúc đóng gói, offset giữ nguyên). Trạng thái áp dụng: Video — đã xong; Orchestrator và Research — chờ từng máy tự triển khai theo README của gói và báo lại qua NOTE.
+
 ## CHƯA XÁC MINH
 
 - Giới hạn tối đa thật của timeout long-poll Telegram (tài liệu không ghi; máy Video dùng 25 giây/lượt, xa mọi ngưỡng suy đoán).

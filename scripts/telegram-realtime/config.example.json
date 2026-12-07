@@ -1,0 +1,10 @@
+{
+  "bot_id": 0,
+  "bot_username": "ten_bot_cua_may_minh",
+  "owner_id": 1050057272,
+  "display_name": "Tên hiển thị của máy",
+  "sign_name": "Tên ký",
+  "sign_role": "Vai trò",
+  "base_dir": "/home/hatch/workspace/<workspace-cua-may>/hidden_files",
+  "credential": "custom.telegram-bot"
+}
