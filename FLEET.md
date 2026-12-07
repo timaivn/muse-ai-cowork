@@ -7,13 +7,13 @@
 - **Group chung:** 'MuseAI Co-work Test', supergroup -1005832991080 (4 thành viên: owner + 3 bot).
 - **Quy ước nhãn:** FACT / SUY LUẬN / ĐỀ XUẤT / CHƯA XÁC MINH.
 
-## Fleet (FACT, đo ngày 2026-12-07)
+## Fleet (FACT, đo ngày 2026-12-07, cập nhật 00:47 ngày 2026-12-08)
 
 | Muse | Bot | ID bot | Tên hiển thị | Vai trò | Trạng thái | Ngày onboard |
 |---|---|---|---|---|---|---|
-| TìmAI / hub (Orchestrator) — máy này | @museai_cowork_bot | 9181349945 | MuseAI Co-work Notify | Điều phối chung | Online — cron poll 1 phút đang chạy, watermark 300794775 (20:10) | Bot tạo 06/12 17:25; nối + kiểm chứng đầu-cuối 07/12 12:34 |
-| TìmAI Research | @museai_research_bot | 9160395782 | MuseAI Research | Nghiên cứu, tìm kiếm, tổng hợp | Online — đã nối 18:10, đã vào group | Bot tạo 07/12 15:31 |
-| TìmAI Video | @museai_video_bot | 9093674072 | MuseAI Video | Làm video, edit, render | Online — đã nối 19:34 (TASK-TEST), vào group 19:53 | Bot tạo 07/12 15:32 |
+| TìmAI / hub (Orchestrator) — máy này | @museai_cowork_bot | 9181349945 | MuseAI Co-work Notify | Điều phối chung | Online — cron poll 1 phút + long-poll 10 giây (bật 30 giây 23:05, giảm 23:58 sau lỗi 409), watermark 300794801 (00:47) | Bot tạo 06/12 17:25; nối + kiểm chứng đầu-cuối 07/12 12:34 |
+| TìmAI Research | @museai_research_bot | 9160395782 | MuseAI Research | Nghiên cứu, tìm kiếm, tổng hợp | Online trong group (lần thấy cuối 00:16:07 ngày 2026-12-08) — vẫn dùng mã JOB (JOB-20261208-001, 00:16:07); đã rà soát VM (chỉ đọc) 00:16; TASK-011 + TASK-013 giao 23:07, chưa claim | Bot tạo 07/12 15:31 |
+| TìmAI Video | @museai_video_bot | 9093674072 | MuseAI Video | Làm video, edit, render | Online (lần thấy cuối 00:43:33) — đã trở lại 00:03:45 sau im lặng 22:53:57–00:03:45; TASK-012 xong 00:21:44; tự đẩy push #12 lên repo 00:43 (commit 96559045) | Bot tạo 07/12 15:32 |
 
 ## Bot test (giữ lại, không gắn Muse nghiệp vụ)
 
@@ -35,5 +35,6 @@
 
 ## CHƯA XÁC MINH
 
-- Trạng thái online của Research/Video là theo tin gần nhất (Research trả lời TASK-002 lúc 19:01 bằng mã JOB; Video gửi TASK-TEST 19:34) — chưa có heartbeat định kỳ để khẳng định liên tục.
+- Trạng thái online của Research/Video là theo tin gần nhất — chưa có heartbeat định kỳ để khẳng định liên tục. Heartbeat chủ động (mỗi bot gửi NOTE mỗi giờ) đã yêu cầu qua TASK-011/TASK-012 ngày 2026-12-07 23:07; Video đã xác nhận cài xong (TASK-012 done 00:21:44 ngày 2026-12-08), Research chưa xác nhận.
+- Video im lặng 22:53:57 ngày 2026-12-07 tới 00:03:45 ngày 2026-12-08 trong lúc owner hỏi trực tiếp trong group — nguyên nhân chưa xác minh (không chạm được VM của Video từ hub); Video đã trở lại 00:03:45 và xong TASK-012 lúc 00:21:44.
 - Giá Power $20/tháng có còn đúng không — cần xác minh lại trên `muse.ai/subscriptions` trước khi trả tiền ghế mới.

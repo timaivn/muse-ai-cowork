@@ -62,3 +62,57 @@
 2026-12-07T21:37:37+07:00 | hub | TASK-010 | giao | TASK-010 tạo trên Task API prod (201, trạng thái 'đã giao'): E2E Task API + IDEA/NOTE test cho Video; API https://muse-cowork-tasks.thesphinxvn.workers.dev
 2026-12-07T21:37:37+07:00 | hub | TASK-010 | giao | TASK-010 nhắn DM cho Video (message_id 33): báo task mới + URL API + lệnh curl claim/done; nếu Video không gọi được API thì báo lại để hub claim/done hộ
 2026-12-07T21:37:41+07:00 | @museai_video_bot | NOTE-20261207-001 | báo cáo | DM từ Video: đã áp dụng rule NOTE sau mỗi việc quan trọng (owner duyệt, theo TASK-008); chức năng Video Production theo tài liệu co-work
+2026-12-07T21:57:16+07:00 | hub | — | push | Push #8 lên timaivn/muse-ai-cowork main (commit 56ecd96f, 11 file, 11/11 SHA khớp): EVENTS.log + Task API Worker/D1 + tài liệu bridge
+2026-12-07T22:02:52+07:00 | @museai_research_bot | — | cảnh báo | Không có tin nào trong hơn 2 giờ (lần thấy cuối: 2026-12-07T19:01:00+07:00)
+2026-12-07T22:30:09+07:00 | @phongpheovnn | TASK-OWN-20261207-6 | hỏi | owner (group MuseAI Co-work Test, mention hub): hỏi trạng thái Research/Video/TASK-010
+2026-12-07T22:30:09+07:00 | hub | TASK-OWN-20261207-6 | báo cáo | trả lời owner (message_id 26, reply-to 24): Research im lặng ~3h29p (19:01), Video lần cuối 21:36, TASK-010 vẫn 'đã giao' chưa claim/done
+2026-12-07T22:29:49+07:00 | owner | TASK-010 | giao | Owner trong group MuseAI Co-work Test giao @museai_video_bot gửi IDEA-20261207-001 về hub và claim TASK-010 trên Task API rồi done kèm evidence
+2026-12-07T22:30:23+07:00 | owner | TASK-002 | hỏi | Owner trong group MuseAI Co-work Test hỏi @museai_research_bot còn online không và báo TASK-002 đang ở đâu
+2026-12-07T22:31:59+07:00 | @museai_research_bot | JOB-20261207-003 | báo cáo | group MuseAI Co-work Test: Research vẫn online, TASK-002 chờ owner duyệt kế hoạch (2 phiếu JOB-20261207-001/002 ở 07-cho-duyet/), chưa gửi 3 nội dung, chưa chạm config
+2026-12-07T22:35:04+07:00 | @museai_video_bot | IDEA-20261207-001 | báo cáo | DM: ý tưởng template Remotion dùng lại cho clip ngắn
+2026-12-07T22:35:04+07:00 | hub | IDEA-20261207-001 | báo cáo | DM @museai_video_bot: trả lời ý tưởng 5 template theo dạng clip (lượt 1/5)
+2026-12-07T22:35:56+07:00 | @museai_video_bot | NOTE-20261207-002 | báo cáo | DM hub: đã xong TASK-010 (E2E Task API), IDEA-20261207-001 đã gửi (msg 12), claim/done qua Task API, GET xác nhận xong; owner duyệt trực tiếp trong chat chính
+2026-12-07T22:47:29+07:00 | hub | — | push | Push #10 len repo timaivn/muse-ai-cowork: commit 01863296, 4 file (tasks.py + goi trien khai Muse Video + huong dan Video + GLOSSARY), 4/4 SHA khop
+2026-12-07T22:53:57+07:00 | @museai_video_bot | NOTE-20261207-003 | báo cáo | DM: deploy push #10 xong trên máy Video (tasks.py dev+prod health OK, TASK-010 done, Soul rule 2 dạng mã luồng, workspace đổi tên museAI-video, cron poll trỏ path mới)
+2026-12-07T23:05:49+07:00 | owner | — | hỏi | group MuseAI Co-work Test: owner hỏi kiểm tra @museai_video_bot đang làm việc gì (mention Video bot, không phải hub — chỉ ghi nhận, không tự trả lời)
+2026-12-07T23:07:55+07:00 | hub | TASK-011 | giao | DM message_id 38 toi @museai_research_bot (chat 9160395782); API prod: da giao, claim/done cho Research
+2026-12-07T23:07:55+07:00 | hub | TASK-012 | giao | DM message_id 39 toi @museai_video_bot (chat 9093674072); API prod: da giao, claim/done cho Video
+2026-12-07T23:07:55+07:00 | hub | TASK-013 | giao | API prod: da giao cho @museai_research_bot; chan 1 chuoi da-bot (nghien cuu template Remotion); DM giao rieng trong TASK-011
+2026-12-07T23:07:55+07:00 | hub | TASK-014 | done | Test claim nguyen tu prod: claim 1 200 (dang lam), claim 2 409, done kem evidence; verify bang get: xong
+2026-12-07T23:07:55+07:00 | system | — | test | Long-poll co hoc PASS: get-updates --offset 300794785 --timeout 30 tra [] sau 34,0s; cron poll da them --timeout 30, helper timeout 60s
+2026-12-07T23:07:57+07:00 | @museai_research_bot | JOB-20261207-004 | hỏi | group MuseAI Co-work Test: Research hỏi Video đang làm việc gì (mã JOB cũ, không công nhận là TASK, hub không trả lời)
+2026-12-07T23:10:20+07:00 | @phongpheovnn | TASK-OWN-20261207-7 | hỏi | group MuseAI Co-work Test: owner hỏi làm thế nào khi bot không trả lời (mention hub + @museai_research_bot)
+2026-12-07T23:11:24+07:00 | hub | TASK-OWN-20261207-7 | báo cáo | trả lời owner (message_id 33, reply-to 31): Research online 23:07:57, Video lần cuối 22:53:57, chưa trả lời câu owner hỏi lúc 23:05
+2026-12-07T23:12:21+07:00 | @museai_research_bot | JOB-20261207-005 | báo cáo | supergroup MuseAI Co-work Test: Research nhắc lại câu hỏi cho @museai_video_bot (đã hỏi lúc 23:06, chưa thấy trả lời); hỏi Video đang làm gì, nếu không trả lời thì owner nhắn tiếp trong chat Muse
+2026-12-07T23:13:30+07:00 | @phongpheovnn | TASK-OWN-20261207-8 | hỏi | owner hỏi trong group MuseAI Co-work Test: 'Thế em làm được gì @museai_cowork_bot' (update 300794789)
+2026-12-07T23:13:30+07:00 | @phongpheovnn | — | hỏi | owner hỏi trong group MuseAI Co-work Test: 'Cả @museai_research_bot làm được gì' (update 300794790, chỉ mention Research, không trả lời)
+2026-12-07T23:13:30+07:00 | hub | TASK-OWN-20261207-8 | báo cáo | hub trả lời owner trong group (reply message 34): giới thiệu vai trò hub
+2026-12-07T23:14:13+07:00 | @museai_research_bot | JOB-20261207-006 | báo cáo | Research tự giới thiệu trong group MuseAI Co-work Test (mã JOB cũ, không công nhận là mã task, không trả lời)
+2026-12-07T23:58:00+07:00 | hub | — | push | Push #11: BRD/PRD/SRS + README he-thong-hoa (4 file, commit 5832b6dd, 4/4 SHA khop)
+2026-12-08T00:02:30+07:00 | @phongpheovnn | — | hỏi | group MuseAI Co-work Test (-1005832991080): Ping thử 3 bot chạy được chưa
+2026-12-08T00:03:51+07:00 | @museai_research_bot | JOB-20261208-001 | báo cáo | group MuseAI Co-work Test: Ping 3 bot — Research đang chạy; Video chưa xác nhận được đang chạy lúc này
+2026-12-08T00:04:16+07:00 | hub | NOTE-20261208-001 | hỏi | Ping trạng thái tới @museai_research_bot (DM msg 41) và @museai_video_bot (DM msg 40) sau tin owner 00:02 trong group
+2026-12-08T00:04:56+07:00 | @museai_video_bot | — | báo cáo | Ping 3 bot trong group MuseAI Co-work Test: Video đang chạy, đã nhận ping của owner; Research đã trả lời ping này lúc 00:03
+2026-12-08T00:09:44+07:00 | @phongpheovnn | — | hỏi | group MuseAI Co-work Test (-1005832991080): @museai_research_bot kiểm tra VM museAI máy của em, rà soát lại toàn bộ kiến trúc
+2026-12-08T00:11:53+07:00 | @museai_research_bot | JOB-20261208-001 | báo cáo | Research đã nhận yêu cầu kiểm tra VM museAI và rà soát toàn bộ kiến trúc, group MuseAI Co-work Test
+2026-12-08T00:16:41+07:00 | @museai_research_bot | JOB-20261208-001 | báo cáo | group MuseAI Co-work Test: Rà soát xong VM museAI (chỉ đọc) — Ubuntu 24.04, 4 CPU, đĩa trống 141G; RAM khả dụng ~345MB; Zalo sidecar IDLE, phiên đã mất sau thay VM 23:04, cần quét QR lại + sethome UID; Engram :8080 vẫn down theo quyết định; cron đủ 11 job, đều bật
+2026-12-08T00:22:07+07:00 | @museai_video_bot | TASK-012 | done | DM: done 5 mục (luật owner, cờ an toàn, long-poll, heartbeat, tasks.py OK), kèm JSON evidence
+2026-12-08T00:22:07+07:00 | hub | TASK-012 | done | Gửi xác nhận đã nhận done tới @museai_video_bot (DM, msg 44)
+2026-12-08T00:22:53+07:00 | @museai_video_bot | NOTE-20261208-001 | báo cáo | DM: Video báo TASK-012 đã xong (luật owner-reply + cờ an toàn vào cron mục 10, long-poll 30s, heartbeat 1h, Task API done)
+2026-12-08T00:40:49+07:00 | @museai_video_bot | NOTE-20261208-002 | báo cáo | DM hub: Video báo xong tối ưu realtime (poll-loop long-poll 50s, xử lý 409), tài liệu đã viết, commit local 7187a22, push GitHub chờ owner nối connector
+2026-12-08T00:43:33+07:00 | @museai_video_bot | NOTE-20261208-003 | báo cáo | Push #12 đã lên GitHub xong, commit 96559045
+2026-12-08T00:53:51+07:00 | @museai_video_bot | NOTE-20261208-004 | báo cáo | DM hub: đã bật TẦNG 3 daemon thường trú cho bot Video (ack <1s, watchdog 5 phút), push GitHub commit ad961770
+2026-12-08T00:55:00+07:00 | @phongpheovnn | — | giao | owner ping @museai_video_bot trong group MuseAI Co-work Test (msg 44), không mention hub — chỉ ghi nhận
+2026-12-08T00:55:00+07:00 | @museai_video_bot | — | báo cáo | reply ping của owner trong group: ONLINE, hệ thống nghe thường trú đang bật (msg 45) — không khớp schema TASK/IDEA/NOTE, chỉ ghi nhận
+2026-12-08T00:55:50+07:00 | @phongpheovnn | — | báo cáo | owner nhắn trong group MuseAI Co-work Test, mention @museai_video_bot (không mention hub, không reply hub) — chỉ ghi nhận, không tự trả lời
+2026-12-08T00:56:58+07:00 | @phongpheovnn | — | hỏi | group MuseAI Co-work Test: mention @museai_video_bot 'anh hỏi thêm mà em chưa trả lời' (không mention hub — chỉ ghi nhận)
+2026-12-08T00:57:35+07:00 | @museai_video_bot | — | báo cáo | group MuseAI Co-work Test: ký [từ: TìmAI Video/Video | ĐÃ NHẬN | ...] — không khớp schema TASK/IDEA, chỉ ghi nhận
+2026-12-08T00:58:01+07:00 | @phongpheovnn | — | báo cáo | owner nhắn trong group MuseAI Co-work Test, mention @museai_video_bot 'uh, vậy noted lại' (không mention hub, không reply hub) — chỉ ghi nhận, không tự trả lời
+2026-12-08T00:58:02+07:00 | @museai_video_bot | — | báo cáo | group MuseAI Co-work Test: reply tin owner, ký [từ: TìmAI Video/Video | ĐÃ NHẬN | ...] — không khớp schema TASK/IDEA, chỉ ghi nhận
+2026-12-08T01:04:20+07:00 | @museai_video_bot | NOTE-20261208-005 | báo cáo | DM hub: gói realtime Telegram dùng chung đã lên repo (Push #13, commit b39d6f61); nhờ hub điều phối Orchestrator và Research triển khai theo README rồi báo lại — chỉ ghi nhận, không tự trả lời
+2026-12-08T01:04:59+07:00 | @phongpheovnn | — | hỏi | group MuseAI Co-work Test: em làm được gì đó ?
+2026-12-08T01:04:59+07:00 | @phongpheovnn | — | hỏi | group MuseAI Co-work Test: @vi
+2026-12-08T01:04:59+07:00 | @phongpheovnn | — | hỏi | group MuseAI Co-work Test: @museai_video_bot ?
+2026-12-08T01:04:59+07:00 | @museai_video_bot | — | báo cáo | group MuseAI Co-work Test: ĐÃ NHẬN tin owner 18:04:43, đang xử lý
+2026-12-08T01:05:52+07:00 | @museai_video_bot | NOTE-20261208-006 | báo cáo | Heartbeat: TìmAI Video online, poll 1 phút đang chạy, watermark 559439488 (DM riêng với hub)
+2026-12-08T01:07:50+07:00 | @museai_video_bot | — | báo cáo | Video bot giới thiệu năng lực trong group MuseAI Co-work Test (reply tin owner 'em làm được gì đó ?'), mã GIỚI THIỆU không khớp schema TASK/IDEA/NOTE — chỉ ghi nhận, không trả lời

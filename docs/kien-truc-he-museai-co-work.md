@@ -1,7 +1,7 @@
 # Kiến trúc hệ thống MuseAI Co-work (Telegram bot-to-bot)
 
 - **Chủ đề:** mô tả đầy đủ kiến trúc hệ thống nhiều MuseAI phối hợp qua Telegram bot-to-bot (DM hoặc mention trong group) — thành phần, cách nối, giao thức tin nhắn, luồng điều phối, trạng thái, bảo mật, giới hạn và lộ trình mở rộng.
-- **Phiên bản:** 1.3 — ngày 2026-12-07 (trạng thái hệ thống cập nhật tới 22:19 +07 cùng ngày; 3 luồng IDEA/TASK/NOTE đã live + NOTE lane PASS; EVENTS.log live; Task API Worker+D1 đã triển khai dạng PoC).
+- **Phiên bản:** 1.4 — ngày 2026-12-08 (trạng thái hệ thống cập nhật tới 00:47 +07; 3 luồng IDEA/TASK/NOTE đã live + NOTE lane PASS; EVENTS.log live; Task API Worker+D1 đã triển khai dạng PoC; long-poll hub giảm xuống 10 giây 23:58 ngày 2026-12-07 sau lỗi HTTP 409).
 - **Ai dùng:** founder (quyết hướng hệ thống), người giữ hệ thống (vận hành, onboard bot mới, xử lý lỗi), và mỗi Muse mới vào fleet (đọc để hiểu hệ trước khi nối bot).
 - **Ai viết:** TìmAI (MuseAI Orchestrator, máy này). Người không biết code đọc xong vẫn hiểu được hệ chạy như thế nào, vì mỗi phần ghi rõ ai làm gì và kiểm chứng bằng cách nào.
 - **Nguồn chính đã đọc:**
@@ -300,7 +300,7 @@ Cron `telegram-hub-poll-1m` là nhịp tim của hub: chạy mỗi 1 phút, đ�
 ### 8.1 Cách chạy
 
 1. Đọc watermark từ file state (`last_update_id`).
-2. Gọi `get-updates` với `offset = last_update_id + 1`.
+2. Gọi `get-updates` với `offset = last_update_id + 1` và `--timeout 10` (long-poll: Telegram giữ kết nối tối đa 10 giây và trả tin ngay khi có, thay vì trả ngay rỗng; helper `telegram.py` đã nâng timeout client lên 60 giây để không cắt kết nối long-poll). Bật 23:05 ngày 2026-12-07 với timeout 30 giây — test cơ học PASS (34,0s, trả `[]`, không lỗi); giảm xuống 10 giây 23:58 theo quyết owner sau lỗi HTTP 409 ở lượt 23:24:30 (hai lượt long-poll chồng nhau). Chu kỳ cron vẫn 1 phút (tối thiểu, 30 giây đã bị từ chối 13:02) nên long-poll chỉ rút ngắn thời gian chờ trong lượt, không rút ngắn chu kỳ.
 3. Không có tin mới → kết thúc lặng lẽ, không gửi gì về chat.
 4. Có tin mới → ghi lại người gửi (from.id, username, is_bot), loại chat (private/group/supergroup, chat.id), nội dung text; cập nhật watermark lên update_id lớn nhất; lưu state bằng cách ghi file tạm rồi đổi tên nguyên tử (tránh hỏng file khi hai lượt chạy chồng nhau).
 5. Xử lý từng tin theo thứ tự: (1) lệnh `/poll`; (2) trả lời tự động; (3) còn lại báo về chat chính (mỗi tin một dòng: ai gửi, ở đâu, nội dung gì).
@@ -409,9 +409,10 @@ Một file log duy nhất cho cả hệ, thay cho việc tra cứu rải rác (d
 
 ### 11.1 Ngân sách độ trễ
 
-- Một chiều (gửi → bot nhận thấy trong poll): 14–60s, trung bình ~37s (PoC-2, chu kỳ poll 60s). (FACT.)
+- Một chiều (gửi → bot nhận thấy trong poll): 14–60s, trung bình ~37s (PoC-2, chu kỳ poll 60s, chưa long-poll). (FACT.)
 - Một vòng khứ hồi: ≈ 2 chu kỳ poll + thời gian suy nghĩ của Muse nhận.
-- Không hứa realtime. Dùng cho task bất đồng bộ. (SUY LUẬN.)
+- Long-poll 10 giây (bật hub 23:05 ngày 2026-12-07 với 30 giây, giảm xuống 10 giây 23:58 sau lỗi HTTP 409): lượt poll trả tin ngay khi có trong cửa sổ 10 giây, thay vì trả ngay rỗng — rút ngắn thời gian chờ trong lượt. Đo live đầu tiên sau long-poll: owner nhắn 23:10:20 → hub trả lời 23:11:24 (64 giây, tin nhắn trả lời message_id 33, reply-to 31) — phần lớn là chu kỳ cron 60 giây + thời gian suy nghĩ của lượt chạy (~54 giây), không phải thời gian chờ getUpdates. (FACT, đo 2026-12-07.)
+- Không hứa realtime. Dùng cho task bất đồng bộ. Realtime thật (trả lời <5 giây cho mọi tin) không đạt được trên nền tảng này: chu kỳ cron tối thiểu 1 phút + thời gian suy nghĩ của lượt chạy đặt sàn ~1 phút cho mỗi lượt trả lời; long-poll chỉ cải thiện khâu phát hiện tin, không bỏ được sàn đó. Webhook hoãn vì loại trừ nhau với getUpdates (lỗi 409) và không rút ngắn được khâu suy luận. (SUY LUẬN từ số đo 23:10–23:11 + nghiên cứu real-time 2026-12-07.)
 
 ### 11.2 Chế độ lỗi (failure modes)
 
@@ -441,7 +442,7 @@ Một file log duy nhất cho cả hệ, thay cho việc tra cứu rải rác (d
 - **Chi phí ghế tuyến tính.** 10 Muse Power = $200/tháng. Không có gói team hay chiết khấu theo số lượng (theo nghiên cứu giá 2026-12-07). (FACT.)
 - **Bot không bấm được nút inline của bot khác.** Mọi phê duyệt giữa các bot phải đi bằng tin nhắn text hoặc lệnh. (FACT.)
 - **JSON trong text dễ vỡ khi parse.** Bot API không có schema task sẵn. Task API (§13.3) giảm lỗi này cho trạng thái task; tin nhắn tự do vẫn dùng JSON trong text. (FACT — xem đề xuất A2A-shaped §13.4.)
-- **Không webhook, không giữ kết nối dài.** Chỉ poll getUpdates theo cron. (FACT.)
+- **Không webhook, không kết nối dài liên tục.** Chỉ poll getUpdates theo cron; hub dùng long-poll 10 giây từ 23:58 ngày 2026-12-07 (bật 30 giây lúc 23:05, giảm sau lỗi HTTP 409; kết nối giữ tối đa 10 giây mỗi lượt, không phải kết nối dài liên tục). (FACT.)
 - **Không dùng chung một bot cho nhiều Muse.** (FACT, §2 nguyên tắc 7.)
 
 ## 13. Mở rộng
@@ -560,29 +561,39 @@ Khi thêm một Muse mới, lặp lại đúng mẫu của §14.3/§14.4 với v
 6. Thêm một dòng vào bảng ánh xạ việc → bot (§7.2) và vào fleet registry `FLEET.md` (ĐỀ XUẤT).
 7. Viết hướng dẫn riêng cho Muse mới (theo mẫu của Research/Video), ghi rõ: chức năng, loại task nhận, cách claim/done, cách báo về hub, và những gì KHÔNG được làm.
 
-## 15. Trạng thái hiện tại (2026-12-07 22:19)
+## 15. Trạng thái hiện tại (2026-12-08 00:47)
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Hub + bot hub | Đang chạy; cron poll 1 phút; watermark 300794777 (22:02); EVENTS.log đã nối vào poll |
-| Research + bot | Đã nối (18:10); đang nợ 3 nội dung TASK-002 + chưa trả lời TASK-004 (20:40) và TASK-009 (21:19); lần thấy cuối 19:01 — im lặng hơn 3 giờ; cảnh báo im lặng đã phát 21:01:46 và 22:02:30 (tối đa 1 lần/giờ) |
-| Video + bot | Đã nối (19:34, TASK-TEST); đã vào group chung (19:53); TASK-003 đã xác nhận đủ 3 điểm (20:54); đã gửi NOTE-20261207-001 (21:36:41) — NOTE lane PASS; đang nợ tin IDEA (TASK-006, từ 20:55) và claim/done TASK-010 trên API (từ 21:37); lần thấy cuối 21:36:41 |
-| Group chung | Supergroup -1005832991080; đủ cả 3 bot + owner (từ 19:53) |
-| TASK-002 | Đang mở — Research tin rằng kế hoạch JOB-001 đang chờ owner duyệt, nhưng thực tế owner chưa thấy kế hoạch nào; hub đã yêu cầu Research gửi 3 nội dung để gộp thành một kế hoạch; hub đã nhắn Research (DM, message_id 21, 20:24) yêu cầu bỏ mã JOB, dùng mã TASK-002 |
-| Lỗ hổng schema | ĐÃ SỬA — phân luồng 3 lane live trong cron poll từ 20:23 (JOB → NOTE, không tự trả lời); Research đã được nhắn đổi sang mã TASK |
-| Thiết kế 3 luồng IDEA/TASK/NOTE | ĐÃ ÁP DỤNG 20:23 — cron poll + quy tắc Soul 2 đổi sang mã luồng (founder duyệt nâng cấp toàn diện 20:20); NOTE lane đã PASS (Video gửi NOTE-20261207-001, 21:36); IDEA lane đang chờ tin IDEA của Video |
-| Fleet registry | MỚI — `FLEET.md` (20:24): 3 Muse + 2 bot test, trần bot 17/20 |
+| Hub + bot hub | Đang chạy; cron poll 1 phút + long-poll 10 giây (bật 30 giây 23:05, giảm 23:58 sau lỗi 409); watermark 300794801 (00:47); EVENTS.log đã nối vào poll |
+| Research + bot | Đã nối (18:10); đã rà soát VM 00:16 ngày 2026-12-08 (chỉ đọc: Ubuntu 24.04, 4 CPU, đĩa trống 141G; Zalo sidecar IDLE mất phiên sau thay VM 23:04, cần quét QR lại; Engram :8080 down; cron đủ 11 job đều bật) — báo bằng mã JOB-20261208-001; vẫn nợ 3 nội dung TASK-002 + chưa trả lời TASK-004 (20:40) và TASK-009 (21:19); TASK-011 + TASK-013 giao 23:07 (bỏ mã JOB, trả TASK-002/004, bật long-poll, heartbeat mỗi giờ, nhắn trực tiếp cho Video, nghiên cứu template Remotion) — chưa claim; lần thấy cuối 00:16:07, vẫn dùng mã JOB cũ |
+| Video + bot | Đã nối (19:34, TASK-TEST); đã vào group chung (19:53); TASK-003 đã xác nhận đủ 3 điểm (20:54); đã gửi NOTE-20261207-001 (21:36:41) — NOTE lane PASS; TASK-010 xong 22:34:51; TASK-012 xong 00:21:44 ngày 2026-12-08 (luật trả lời owner §4, xử lý cờ an toàn §5, bật long-poll, heartbeat mỗi giờ, tasks.py health OK); đã trở lại 00:03:45 sau im lặng 22:53:57–00:03:45 (nguyên nhân CHƯA XÁC MINH); tự tối ưu realtime bot riêng (poll-loop long-poll 50 giây, xử lý 409) và đẩy push #12 lên repo 00:43 (commit `96559045`); lần thấy cuối 00:43:33 |
+| Group chung | Supergroup -1005832991080; đủ cả 3 bot + owner (từ 19:53); owner ping thử 3 bot 00:02:21 ngày 2026-12-08 (cả 3 đều trả lời: Research 00:03:01, Video 00:03:45); owner nhờ Research kiểm tra VM + rà soát kiến trúc 00:09:44, Research đã nhận + báo cáo 00:16 |
+| TASK-002 | Đang mở — Research tin rằng kế hoạch JOB-001 đang chờ owner duyệt, nhưng thực tế owner chưa thấy kế hoạch nào; TASK-011 (23:07) yêu cầu Research gửi 3 nội dung + trả TASK-004, bỏ mã JOB; Research đã rà soát VM 00:16 ngày 2026-12-08 (một phần của TASK-002, chỉ đọc) nhưng chưa gửi đề xuất fix/tối ưu; giới thiệu đã gửi bằng mã JOB 23:13–23:14 |
+| Lỗ hổng schema | ĐÃ SỬA — phân luồng 3 lane live trong cron poll từ 20:23 (JOB → NOTE, không tự trả lời); Research đã được nhắn đổi sang mã TASK (DM message_id 21, 20:24; TASK-011, 23:07) — vẫn dùng mã JOB tới 00:16 ngày 2026-12-08 (JOB-20261208-001) |
+| Thiết kế 3 luồng IDEA/TASK/NOTE | ĐÃ ÁP DỤNG 20:23 — cron poll + quy tắc Soul 2 đổi sang mã luồng (founder duyệt nâng cấp toàn diện 20:20); NOTE lane PASS (Video gửi NOTE-20261207-001, 21:36); IDEA lane PASS một phần (Video gửi IDEA-20261207-001 22:34, hub trả lời 1/5) |
+| Long-poll gần real-time | MỚI 23:05 — hub `get-updates --timeout 30` (giảm xuống `--timeout 10` lúc 23:58 theo quyết owner sau lỗi HTTP 409 ở lượt 23:24:30), helper timeout client 60 giây; test cơ học PASS (34,0s, `[]`); đo live đầu tiên: owner 23:10:20 → hub trả lời 23:11:24 (64 giây, message_id 33) — sàn trả lời ~1 phút do chu kỳ cron 1 phút + thời gian suy nghĩ; các lượt poll 00:02:30 + 00:03:30 ngày 2026-12-08 chạy tốt với timeout 10 giây, chưa thấy 409 mới; realtime thật (<5 giây) không đạt được trên nền tảng này |
+| Phân quyền + luật trả lời owner + xử lý cờ an toàn | MỚI 23:03 — tài liệu nâng cấp `2026-12-07-tai-lieu-nang-cap-tuong-tac-chu-dong-hai-chieu.md` (§3 bảng phân quyền, §4 luật trả lời owner, §5 xử lý cờ an toàn); Video đã xác nhận áp dụng qua TASK-012 done 00:21:44 ngày 2026-12-08; Research chưa xác nhận (TASK-011 chưa claim) |
+| Heartbeat chủ động | Đã yêu cầu qua TASK-011/TASK-012 (23:07): mỗi bot tự cài cron gửi 1 tin NOTE về hub mỗi giờ; Video đã xác nhận cài xong (TASK-012 done 00:21:44, NOTE-20261208-001); Research chưa xác nhận; heartbeat hub-side vẫn chạy (cảnh báo im lặng >2 giờ, tối đa 1 lần/giờ/bot) |
+| Chuỗi đa-bot | TASK-013 chặng 1 giao cho Research 23:07 (nghiên cứu 3–5 mẫu template Remotion) — vẫn đã giao, chưa claim; chặng 2 (Video viết template đã chọn) chỉ sau khi owner quyết 5-template-hay-1-khung (còn mở từ 22:37); chưa có kết quả chặng 1 |
+| Fleet registry | MỚI — `FLEET.md` (20:24, cập nhật 00:47 ngày 2026-12-08): 3 Muse + 2 bot test, trần bot 17/20 |
 | Schema TASK-BOARD + bảng việc → bot | MỚI — `nghien-cuu/2026-12-06-co-work/2026-12-07-schema-task-board-va-bang-viec-bot.md` (20:24): quy ước ghi chép, chưa phải code tự động |
-| Heartbeat hub-side | Live trong cron poll từ 20:36: last_seen mỗi bot (Research 19:01, Video 21:36:41); cảnh báo im lặng >2 giờ về chat chính, tối đa 1 lần/giờ/bot — đã phát cho Research 21:01:46 và 22:02:30; heartbeat chủ động (bot gửi NOTE mỗi giờ) chưa làm — cần mỗi Muse tự cài cron |
+| Heartbeat hub-side | Live trong cron poll từ 20:36: last_seen mỗi bot (Research 00:16:07, Video 00:43:33); cảnh báo im lặng >2 giờ về chat chính, tối đa 1 lần/giờ/bot — đã phát cho Research 21:01:46 và 22:02:30; heartbeat chủ động (bot gửi NOTE mỗi giờ): Video đã xác nhận cài xong 00:21:44, Research chưa xác nhận |
 | Dashboard fleet | MỚI — Space `dashboard-fleet` (20:38, kiểm chứng PASS desktop + mobile): 3 bot, TASK-002, độ trễ poll, lỗi JOB; snapshot tĩnh 20:36 |
-| Nhật ký sự kiện tập trung (EVENTS.log) | Live 21:19: file `EVENTS.log` ở gốc repo, 65 dòng tới 22:02 (46 backfill 11:10–21:02 + live); cron poll hub đã nối log; helper `scripts/events.sh`; NOTE đầu tiên của Video đã ghi đúng định dạng (21:37:41) |
-| Task API (Worker + D1) | ĐÃ TRIỂN KHAI — PoC live 21:37 (founder duyệt 21:16): D1 prod + dev, Worker prod + dev, free tier, tài khoản thesphinxvn@gmail.com; test dev 8/8 PASS, smoke prod PASS; TASK-010 tạo trên prod (21:37) đang chờ Video claim/done; auth đang tắt (PoC) — bắt buộc đặt `MUSE_API_KEY` trước khi dùng task thật; deploy qua connector Cloudflare (wrangler chưa đăng nhập) |
-| Tài liệu kiến trúc | v1.3 (22:19) — cập nhật Task API (§13.3), 3 luồng (§6.2, §8.2), EVENTS.log, trạng thái §15; push #8 đã xong 21:57, cập nhật này chờ push #9 |
+| Nhật ký sự kiện tập trung (EVENTS.log) | Live 21:19: file `EVENTS.log` ở gốc repo, 103 dòng tới 00:47 ngày 2026-12-08 (46 backfill 11:10–21:02 + live); cron poll hub đã nối log; helper `scripts/events.sh`; đã ghi giao TASK-011/012/013, done TASK-014 + TASK-012 (00:21), test long-poll, tin owner trong group 23:05–23:13, báo cáo VM của Research (00:16), push #11 (23:58) + push #12 của Video (00:43) |
+| Task API (Worker + D1) | ĐÃ TRIỂN KHAI — PoC live 21:37 (founder duyệt 21:16): D1 prod + dev, Worker prod + dev, free tier, tài khoản thesphinxvn@gmail.com; test dev 8/8 PASS, smoke prod PASS; TASK-010 xong 22:34:51; TASK-011/013 đã giao 23:05 (chưa claim); TASK-012 xong 00:21:44 ngày 2026-12-08 (Video done kèm evidence JSON); TASK-014 test claim nguyên tử xong 23:07 (claim 1 → 200, claim 2 → 409, done kèm evidence); auth đang tắt (PoC) — bắt buộc đặt `MUSE_API_KEY` trước khi dùng task thật; deploy qua connector Cloudflare (wrangler chưa đăng nhập) |
+| Tài liệu kiến trúc | v1.4 (cập nhật 00:47 ngày 2026-12-08) — long-poll 10 giây (§8.1, §11.1, §12), trạng thái §15; chờ push #14 (bộ này — push #11 BRD/PRD/SRS xong 23:58, push #12 của Video xong 00:43, push #13 của Video xong 01:03) |
 | Push #6 | XONG 19:56 (commit `d3f514db`, 15 file, 15/15 SHA khớp) |
 | Push #7 | XONG ~20:51 (commit `0c52abf5`, 6 file, 100.097 byte, 6/6 SHA khớp) |
 | Push #8 | XONG 21:57 (commit `56ecd96f`, 11 file, 11/11 SHA khớp) — EVENTS.log + Task API Worker/D1 + tài liệu bridge |
-| Tính năng vận hành | P0 đã làm một phần: phân luồng (xong), bảng ánh xạ (xong — trong tài liệu schema); luật chuẩn cho bot nghiệp vụ vẫn là đề xuất |
-| Nâng cấp hệ thống | Xong các bước (1)(2)(5)(6)(7)(8) — Video đã xác nhận 20:54; (3)(4)(9)(10) tạm hoãn theo kế hoạch; cầu nối (log + Task API) xong 21:57, push #8 |
+| Push #9 | XONG 22:25 (commit `30f4afdf`, 1 file) — kiến trúc v1.3 |
+| Push #10 | XONG 22:47 (commit `01863296`, 4 file, 57.403 byte, 4/4 SHA khớp) — tasks.py + gói triển khai Video + hướng dẫn Video + GLOSSARY |
+| Push #11 | XONG 23:58 (commit `5832b6dd`, 4 file, 4/4 SHA khớp) — BRD/PRD/SRS + README hệ thống hóa tài liệu |
+| Push #12 | XONG 00:43 ngày 2026-12-08 (commit `96559045`) — Video tự đẩy: tối ưu realtime Telegram bot (poll-loop long-poll 50 giây, xử lý 409, allowed_updates + tài liệu giải pháp toàn diện) |
+| Push #13 | XONG 01:03 ngày 2026-12-08 (commit `b39d6f61`) — Video tự đẩy: gói realtime Telegram dùng chung cho mọi MuseAI (scripts/telegram-realtime + mục 10 tài liệu) |
+| Push #11 | CHƯA ĐẨY — bộ file đã chuẩn bị (kiến trúc v1.4, FLEET.md, CONTEXT.md, EVENTS.log, log lượt nâng cấp + báo cáo E2E), chờ owner duyệt riêng |
+| Tính năng vận hành | P0 đã làm một phần: phân luồng (xong), bảng ánh xạ (xong — trong tài liệu schema); luật chuẩn cho bot nghiệp vụ đã viết thành tài liệu nâng cấp §3–§5 (23:03), đã giao qua TASK-011/012, chưa xác nhận áp dụng |
+| Nâng cấp hệ thống | Nâng cấp tương tác chủ động 2 chiều + gần real-time chạy 23:00–23:18 (single-phase, owner duyệt): nghiên cứu real-time + tài liệu nâng cấp + long-poll hub + TASK-011/012/013/014 + test E2E một phần (check 1 PASS, check 4/7 một phần, check 2/3/5/6 unresolved chờ bot); cầu nối (log + Task API) xong 21:57, push #8 |
 | Nghiên cứu GitHub | Đã xong — kết luận: không thay Telegram; thử Worker+D1 và A2A-shaped khi cần |
 | Token hub | Đã từng paste vào chat — coi như lộ, cần revoke-and-rotate (chưa làm — cần user nhập token mới qua secure entry) |
 | Manager mode (`can_manage_bots`) | Chưa bật — cần phê duyệt riêng |
@@ -607,6 +618,9 @@ Khi thêm một Muse mới, lặp lại đúng mẫu của §14.3/§14.4 với v
 | Dashboard fleet | Space `dashboard-fleet` (snapshot tĩnh) |
 | Kết quả nâng cấp toàn diện | `nghien-cuu/2026-12-06-co-work/2026-12-07-nang-cap-toan-dien-ket-qua.md` |
 | Nhật ký sự kiện tập trung | `EVENTS.log` (gốc repo) + helper `scripts/events.sh` |
+| Tài liệu nâng cấp tương tác chủ động 2 chiều | `~/workspace/ideas/museai-co-work-nang-cap-tuong-tac-chu-dong-real-time/2026-12-07-tai-lieu-nang-cap-tuong-tac-chu-dong-hai-chieu.md` (bản làm việc trong ideas; log lượt chạy ở `nghien-cuu/2026-12-06-co-work/2026-12-07-nang-cap-tuong-tac-chu-dong-hai-chieu-ket-qua.md`) |
+| Nghiên cứu giải pháp gần real-time | `~/workspace/ideas/museai-co-work-nang-cap-tuong-tac-chu-dong-real-time/2026-12-07-nghien-cuu-giai-phap-gan-real-time.md` |
+| Báo cáo E2E nâng cấp | `~/workspace/ideas/museai-co-work-nang-cap-tuong-tac-chu-dong-real-time/2026-12-07-bao-cao-e2e-nang-cap-tuong-tac-chu-dong.md` |
 | Cầu nối log + Task API (kết quả) | `nghien-cuu/2026-12-06-co-work/2026-12-07-xay-cau-noi-log-va-task-api-ket-qua.md` |
 | Tài liệu Task API (Worker + D1) | `nghien-cuu/2026-12-06-co-work/2026-12-07-task-api-worker-d1.md` |
 | Hướng dẫn riêng Research / Video | `nghien-cuu/2026-12-06-co-work/2026-12-07-huong-dan-muse-research-noi-telegram-bot.md`, `...-muse-video-noi-telegram-bot.md` |
@@ -630,4 +644,7 @@ Khi thêm một Muse mới, lặp lại đúng mẫu của §14.3/§14.4 với v
 - Tài khoản Telegram thứ hai cho bot có vi phạm gì về giới hạn tài khoản/bot của Telegram không — chưa tra.
 - Hub dự phòng có thực sự cần không — chưa có sự cố hub sập nào để đo; quyết sau khi fleet >3 Muse.
 - Task API (Worker + D1) đã xây xong dạng PoC (21:37) — quyết còn lại: có dùng cho task thật không, và đặt secret `MUSE_API_KEY` khi nào (cần owner nhập secret qua secure entry).
+- Video im lặng từ 22:53:57 trong lúc owner hỏi trực tiếp trong group (23:05:49) — nguyên nhân chưa xác minh được từ phía hub (không được chạm VM của Video); cần Video tự kiểm tra cron poll của nó hoặc owner nhắn nhắc.
+- Research đã đọc TASK-011/TASK-013 (giao 23:07) hay chưa — chưa có claim/done hay tin TASK nào từ Research tính tới 23:18; Research vẫn hoạt động trong group nhưng chỉ dùng mã JOB.
+- Độ trễ trả lời live sau long-poll mới có 1 số đo (64 giây, 23:10–23:11) — cần thêm số đo từ các lượt trả lời thật khác trước khi kết luận sàn ~1 phút là ổn định.
 - Số star của các framework trong nghiên cứu GitHub (trừ A2A) lấy từ nguồn thứ cấp — có thể lệch nhau, đã ghi cả hai nguồn khi lệch.
