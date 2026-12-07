@@ -1,7 +1,7 @@
 # Kiến trúc hệ thống MuseAI Co-work (Telegram bot-to-bot)
 
 - **Chủ đề:** mô tả đầy đủ kiến trúc hệ thống nhiều MuseAI phối hợp qua Telegram bot-to-bot (DM hoặc mention trong group) — thành phần, cách nối, giao thức tin nhắn, luồng điều phối, trạng thái, bảo mật, giới hạn và lộ trình mở rộng.
-- **Phiên bản:** 1.1 — ngày 2026-12-07 (trạng thái hệ thống cập nhật tới 19:50 +07 cùng ngày; thêm §14 Triển khai theo vai trò).
+- **Phiên bản:** 1.2 — ngày 2026-12-07 (trạng thái hệ thống cập nhật tới 20:40 +07 cùng ngày; phân luồng 3 lane + heartbeat hub-side đã live; thêm FLEET.md, schema TASK-BOARD, dashboard fleet).
 - **Ai dùng:** founder (quyết hướng hệ thống), người giữ hệ thống (vận hành, onboard bot mới, xử lý lỗi), và mỗi Muse mới vào fleet (đọc để hiểu hệ trước khi nối bot).
 - **Ai viết:** TìmAI (MuseAI Orchestrator, máy này). Người không biết code đọc xong vẫn hiểu được hệ chạy như thế nào, vì mỗi phần ghi rõ ai làm gì và kiểm chứng bằng cách nào.
 - **Nguồn chính đã đọc:**
@@ -41,7 +41,7 @@ Người dùng (owner, founder) giao việc bằng cách nhắn tin cho bot hub 
 
 - **3 Muse:** Orchestrator (hub, máy này), Research, Video. Cả 3 đều đã nối Telegram và đã gửi TASK-TEST về hub thành công (Research 18:10, Video 19:34).
 - **3 bot + 2 bot test:** hub @museai_cowork_bot, @museai_research_bot, @museai_video_bot; bot test @poc1_muse_a_bot, @poc1_muse_b_bot (giữ lại theo quyết định 11:33, không xóa).
-- **1 group chung:** 'MuseAI Co-work Test', supergroup -1005832991080 (đủ cả 3 bot + owner, từ 19:35).
+- **1 group chung:** 'MuseAI Co-work Test', supergroup -1005832991080 (đủ cả 3 bot + owner, từ 19:53 — Video vào group lúc 19:53, đính chính ghi nhận 19:35 trước đó).
 - **Chi phí ghế:** 3 ghế Power mặc định $20/tháng/ghế = $60/tháng ($720/năm). Người dùng chưa gọi tên riêng gói Power trong quyết định 15:20 — đây là mức mặc định đã ghi, cần xác minh lại trên `muse.ai/subscriptions` trước khi trả tiền. (FACT, theo nghiên cứu giá 2026-12-07.)
 - **Trần bot:** 17/20 bot trên tài khoản @phongpheovnn, còn trống 3 slot (đếm 15 lúc 13:39 + 2 bot mới tạo 15:31–15:32). (FACT, theo MEMORY.md 2026-12-07.)
 
@@ -74,7 +74,7 @@ Người dùng (owner, founder) giao việc bằng cách nhắn tin cho bot hub 
 |---|---|---|
 | Bot hub @museai_cowork_bot | Mặt tiền của hub; manager bot (khi bật `can_manage_bots`); admin group chung | Tạo 06/12 17:25; bật bot-to-bot 07/12 12:32 qua `setMySettings` |
 | Bot nghiệp vụ (Research, Video) | Mặt tiền của từng Muse nghiệp vụ | Tạo 07/12 15:31–15:32 qua Muse for Chrome; token KHÔNG ghi đâu (lấy lại từ BotFather khi cần) |
-| Group chung 'MuseAI Co-work Test' | Nơi owner xem toàn bộ luồng bot-to-bot; audit trực tiếp | Supergroup -1005832991080 (cũ -5449425566, đổi 18:25 khi cả 2 bot lên admin); đủ cả 3 bot + owner từ 19:35 |
+| Group chung 'MuseAI Co-work Test' | Nơi owner xem toàn bộ luồng bot-to-bot; audit trực tiếp | Supergroup -1005832991080 (cũ -5449425566, đổi 18:25 khi cả 2 bot lên admin); đủ cả 3 bot + owner từ 19:53 |
 | Tài khoản sở hữu fleet | Tài khoản Telegram tạo và giữ các bot | @phongpheovnn (quyết U-08, 07/12 13:33); founder tự xóa bớt bot nếu cần slot |
 
 ### 3.3 Kho dùng chung (shared stores)
@@ -212,7 +212,7 @@ Ví dụ (dữ liệu giả): `[từ: muse-content/soạn bài | TASK-001 | Bả
 
 ### 6.2 Mã luồng (lane code) — TASK đã có, IDEA/NOTE đang chờ duyệt
 
-Mã trong chữ ký cho biết tin thuộc luồng nào. (Theo nghiên cứu phân luồng 2026-12-07 — **thiết kế ĐỀ XUẤT, chưa được founder duyệt**; hiện tại chỉ luồng TASK đang chạy, IDEA/NOTE chưa áp dụng.)
+Mã trong chữ ký cho biết tin thuộc luồng nào. (Theo nghiên cứu phân luồng 2026-12-07 — founder duyệt nâng cấp toàn diện 2026-12-07 20:20; 3 luồng đã live trong cron poll hub từ 20:23, quy tắc Soul 2 đổi sang mã luồng cùng lúc.)
 
 | Mã | Luồng | Cách xử lý |
 |---|---|---|
@@ -335,7 +335,7 @@ Xử lý: `/poll <N>m` — đọc chu kỳ hiện tại bằng `cron.view`; nế
 {"last_update_id": <số>, "task_rounds": {"TASK-NNN": <số lượt đã gửi>}, "task_seq": {"YYYYMMDD": <số>}}
 ```
 
-Watermark tới 19:35 ngày 2026-12-07: `300794772`. `task_rounds` đếm lượt gửi theo từng TASK (giới hạn 3); `task_seq` đếm số TASK-OWN đã cấp theo ngày. (FACT, theo body cron + báo cáo poll 19:35.)
+Watermark tới 20:10 ngày 2026-12-07: `300794775`. `task_rounds` đếm lượt gửi theo từng TASK (giới hạn 3); `idea_rounds` đếm lượt gửi theo từng thread IDEA (giới hạn 5); `task_seq` đếm số TASK-OWN đã cấp theo ngày; `last_seen` ghi thời gian update mới nhất từ mỗi bot (phục vụ cảnh báo im lặng 2 giờ, hub-side). (FACT, theo body cron + báo cáo poll 20:10.)
 
 ### 9.2 TASK-BOARD — nguồn sự thật duy nhất
 
@@ -469,7 +469,7 @@ Hub đã triển khai xong. Các bước đã làm (FACT, 2026-12-07):
 3. 2 quy tắc Soul đã ghi vào `~/SOUL.md` (13:45, câu chữ duyệt 13:08).
 4. Cron poll `telegram-hub-poll-1m` đã tạo (13:02), chạy đầu xong (13:04); sửa 18:33 để tự trả lời owner + bot khớp schema.
 5. Lệnh `/poll` đã live và kiểm chứng (14:14–14:43).
-6. Group chung đã tạo (18:19), thành supergroup (18:25), đủ cả 3 bot (19:35).
+6. Group chung đã tạo (18:19), thành supergroup (18:25), đủ cả 3 bot (19:53).
 
 Vận hành hàng ngày của hub: đọc poll mỗi phút → xử lý `/poll` → trả lời owner/bot khớp schema → báo tin còn lại về chat chính → ghi board khi giao task → gộp kết quả báo owner. Việc cần phê duyệt riêng chỉ báo, không tự làm.
 
@@ -511,7 +511,7 @@ Vận hành hàng ngày của hub: đọc poll mỗi phút → xử lý `/poll` 
 - **Done:** gửi tin done về hub kèm tóm tắt + link video/bằng chứng; cập nhật trạng thái task trên board.
 - **Báo về hub khi nhận việc trực tiếp từ owner:** như Research (§14.3). (ĐỀ XUẤT.)
 - **Hỏi Research khi cần nguồn:** hỏi trực tiếp Research (DM/group), không qua hub; chờ kết quả rồi mới làm video.
-- **Trạng thái:** đã nối 19:34 (TASK-TEST, hub đã xác nhận); đã vào group chung 19:35; chưa làm task thật nào.
+- **Trạng thái:** đã nối 19:34 (TASK-TEST, hub đã xác nhận); đã vào group chung 19:53; chưa làm task thật nào; hub đã gửi TASK-003 (20:24) yêu cầu xác nhận Soul/cron/hướng dẫn — chưa trả lời tính tới 20:35.
 
 ### 14.5 Triển khai vai trò mới (bot thứ 4 trở đi)
 
@@ -525,23 +525,28 @@ Khi thêm một Muse mới, lặp lại đúng mẫu của §14.3/§14.4 với v
 6. Thêm một dòng vào bảng ánh xạ việc → bot (§7.2) và vào fleet registry `FLEET.md` (ĐỀ XUẤT).
 7. Viết hướng dẫn riêng cho Muse mới (theo mẫu của Research/Video), ghi rõ: chức năng, loại task nhận, cách claim/done, cách báo về hub, và những gì KHÔNG được làm.
 
-## 15. Trạng thái hiện tại (2026-12-07 19:50)
+## 15. Trạng thái hiện tại (2026-12-07 20:40)
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Hub + bot hub | Đang chạy; cron poll 1 phút; watermark 300794772 (19:35) |
-| Research + bot | Đã nối (18:10); đã trả lời TASK-001 (group) và TASK-OWN-20261207-1 (DM); đang nợ 3 nội dung TASK-002 |
-| Video + bot | Đã nối (19:34, TASK-TEST); đã vào group chung (19:35); chưa làm task thật nào |
-| Group chung | Supergroup -1005832991080; đủ cả 3 bot + owner |
-| TASK-002 | Đang mở — Research tin rằng kế hoạch JOB-001 đang chờ owner duyệt, nhưng thực tế owner chưa thấy kế hoạch nào; hub đã yêu cầu Research gửi 3 nội dung để gộp thành một kế hoạch |
-| Lỗ hổng schema | Research dùng mã JOB-YYYYMMDD-NNN, cron hub chỉ nhận TASK-NNN → tin JOB không được tự trả lời (đang chờ founder duyệt thiết kế 3 luồng) |
-| Thiết kế 3 luồng IDEA/TASK/NOTE | Đã viết, đang chờ founder duyệt (3 thay đổi: body cron, câu chữ Soul 2, nhắn Research đổi sang mã TASK) |
-| Tài liệu kiến trúc | v1.1 (19:50) — thêm §14 Triển khai theo vai trò; đang chuẩn bị push #6 |
-| Push #6 | Đang chuẩn bị — file set gồm CONTEXT.md, AGENTS.md, GLOSSARY.md, tài liệu kiến trúc, 2 hướng dẫn riêng (đã bổ sung vận hành theo vai trò), hướng dẫn onboard P1-1, thiết kế phân luồng, tính năng vận hành, lộ trình nâng cấp, nghiên cứu GitHub, kế hoạch co-work, tổng hợp P0-7, báo cáo push #4/#5; chờ founder duyệt file set rồi mới đẩy |
-| Tính năng vận hành | Đã viết, đang chờ founder duyệt ưu tiên (P0: phân luồng, bảng ánh xạ, luật chuẩn cho bot nghiệp vụ) |
-| Nâng cấp hệ thống | Đã viết lộ trình 6 giai đoạn, đang chờ founder chọn bước đầu |
+| Hub + bot hub | Đang chạy; cron poll 1 phút; watermark 300794775 (20:10) |
+| Research + bot | Đã nối (18:10); đã trả lời TASK-001 (group) và TASK-OWN-20261207-1 (DM); đang nợ 3 nội dung TASK-002; lần thấy cuối 19:01 |
+| Video + bot | Đã nối (19:34, TASK-TEST); đã vào group chung (19:53); chưa làm task thật nào; TASK-003 gửi 20:24, chưa trả lời (tính tới 20:35); lần thấy cuối 19:34 |
+| Group chung | Supergroup -1005832991080; đủ cả 3 bot + owner (từ 19:53) |
+| TASK-002 | Đang mở — Research tin rằng kế hoạch JOB-001 đang chờ owner duyệt, nhưng thực tế owner chưa thấy kế hoạch nào; hub đã yêu cầu Research gửi 3 nội dung để gộp thành một kế hoạch; hub đã nhắn Research (DM, message_id 21, 20:24) yêu cầu bỏ mã JOB, dùng mã TASK-002 |
+| Lỗ hổng schema | ĐÃ SỬA — phân luồng 3 lane live trong cron poll từ 20:23 (JOB → NOTE, không tự trả lời); Research đã được nhắn đổi sang mã TASK |
+| Thiết kế 3 luồng IDEA/TASK/NOTE | ĐÃ ÁP DỤNG 20:23 — cron poll + quy tắc Soul 2 đổi sang mã luồng (founder duyệt nâng cấp toàn diện 20:20); đang chờ Research gửi tin IDEA test để kiểm chứng đầu-cuối |
+| Fleet registry | MỚI — `FLEET.md` (20:24): 3 Muse + 2 bot test, trần bot 17/20 |
+| Schema TASK-BOARD + bảng việc → bot | MỚI — `nghien-cuu/2026-12-06-co-work/2026-12-07-schema-task-board-va-bang-viec-bot.md` (20:24): quy ước ghi chép, chưa phải code tự động |
+| Heartbeat hub-side | MỚI — live trong cron poll từ 20:36: last_seen mỗi bot (Research 19:01, Video 19:34 đã seed); cảnh báo im lặng >2 giờ về chat chính, tối đa 1 lần/giờ/bot; heartbeat chủ động (bot gửi NOTE mỗi giờ) chưa làm — cần mỗi Muse tự cài cron |
+| Dashboard fleet | MỚI — Space `dashboard-fleet` (20:38, kiểm chứng PASS desktop + mobile): 3 bot, TASK-002, độ trễ poll, lỗi JOB; snapshot tĩnh 20:36 |
+| Tài liệu kiến trúc | v1.2 (20:40) — cập nhật trạng thái sau nâng cấp toàn diện; chờ push #7 |
+| Push #6 | XONG 19:56 (commit `d3f514db`, 15 file, 15/15 SHA khớp) |
+| Push #7 | Đang chuẩn bị — file set: FLEET.md, tài liệu phân luồng (cập nhật trạng thái), schema TASK-BOARD, tài liệu kiến trúc v1.2, CONTEXT.md, báo cáo push #6; trong phê duyệt nâng cấp 20:20 |
+| Tính năng vận hành | P0 đã làm một phần: phân luồng (xong), bảng ánh xạ (xong — trong tài liệu schema); luật chuẩn cho bot nghiệp vụ vẫn là đề xuất |
+| Nâng cấp hệ thống | Đang chạy — các bước (1)(2)(5)(7)(8) xong; (6) onboard Video còn chờ trả lời; (3)(4)(9)(10) tạm hoãn theo kế hoạch |
 | Nghiên cứu GitHub | Đã xong — kết luận: không thay Telegram; thử Worker+D1 và A2A-shaped khi cần |
-| Token hub | Đã từng paste vào chat — coi như lộ, cần revoke-and-rotate (chưa làm) |
+| Token hub | Đã từng paste vào chat — coi như lộ, cần revoke-and-rotate (chưa làm — cần user nhập token mới qua secure entry) |
 | Manager mode (`can_manage_bots`) | Chưa bật — cần phê duyệt riêng |
 | Test Space `p0-2-test-xoa-sau` | Chưa quyết xóa/giữ |
 | Training opt-out | Tồn tại, mặc định BẬT — tắt cần duyệt riêng |
@@ -559,6 +564,10 @@ Khi thêm một Muse mới, lặp lại đúng mẫu của §14.3/§14.4 với v
 | Lộ trình nâng cấp 1-bot-1-Muse-1-VM | `nghien-cuu/2026-12-06-co-work/2026-12-07-nang-cap-he-co-work-1-bot-1-muse-1-vm.md` |
 | Nghiên cứu GitHub (giải pháp tối ưu hơn) | `nghien-cuu/2026-12-06-co-work/2026-12-07-github-giai-phap-phoi-hop-da-muse.md` |
 | Kết quả PoC-1/2/3/4, connector, giá ghế, nghiên cứu cron | `nghien-cuu/2026-12-06-co-work/` |
+| Fleet registry | `FLEET.md` |
+| Schema TASK-BOARD + bảng việc → bot | `nghien-cuu/2026-12-06-co-work/2026-12-07-schema-task-board-va-bang-viec-bot.md` |
+| Dashboard fleet | Space `dashboard-fleet` (snapshot tĩnh) |
+| Kết quả nâng cấp toàn diện | `nghien-cuu/2026-12-06-co-work/2026-12-07-nang-cap-toan-dien-ket-qua.md` |
 | Hướng dẫn riêng Research / Video | `nghien-cuu/2026-12-06-co-work/2026-12-07-huong-dan-muse-research-noi-telegram-bot.md`, `...-muse-video-noi-telegram-bot.md` |
 | Kế hoạch triển khai co-work | `nghien-cuu/2026-12-06-co-work/2026-12-06-ke-hoach-trien-khai-co-work.md` |
 | Body cron poll hub | `~/workspace/goals/telegram-muse-multi-account-connection/crons/minutely/telegram-hub-poll-1m__interval@1m.md` |

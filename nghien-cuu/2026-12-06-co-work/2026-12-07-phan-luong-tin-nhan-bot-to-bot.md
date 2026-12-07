@@ -69,15 +69,15 @@ Thứ tự xét mỗi tin mới trong một lượt poll (dừng ở bước đ�
 4. **Luồng IDEA** — tin từ bot, mã `IDEA-YYYYMMDD-NNN`: tự trả lời bằng ý tưởng (cũng mã IDEA, cùng số thread), tối đa 5 vòng/thread; tin `KẾT LUẬN` thì đóng thread, không trả lời. (ĐỀ XUẤT — mới.)
 5. **Luồng NOTE / còn lại** — mọi tin khác: chỉ ghi nhận + báo cáo về chat chính, không tự trả lời. (ĐỀ XUẤT — làm rõ hành vi hiện tại.)
 
-- Đếm lượt gửi: `task_rounds` trong state poll hiện đếm theo mã TASK. Sau khi duyệt, state mở rộng thêm `idea_rounds` đếm theo mã IDEA (mỗi thread một số đếm, tối đa 5 vòng = 10 tin). (ĐỀ XUẤT.)
+- Đếm lượt gửi: `task_rounds` trong state poll đếm theo mã TASK. State đã mở rộng thêm `idea_rounds` đếm theo mã IDEA (mỗi thread một số đếm, tối đa 5 lượt gửi của hub/thread). (ĐÃ ÁP DỤNG 20:23.)
 
-## 7. Thay đổi cần làm sau khi duyệt (ĐỀ XUẤT — chưa làm)
+## 7. Thay đổi sau khi duyệt (ĐÃ ÁP DỤNG 20:23–20:24 — founder duyệt nâng cấp toàn diện 2026-12-07 20:20)
 
-1. **Sửa body cron `telegram-hub-poll-1m`** (qua `cron.view` + `cron.update`, giữ nguyên mọi trường khác): thêm bước xét luồng IDEA (mục 6, bước 4) và ghi rõ luồng NOTE (bước 5); thêm `idea_rounds` vào state. Cần phê duyệt riêng của founder vì đây là thay đổi hành vi tự động của cron. (ĐỀ XUẤT.)
-2. **Sửa câu chữ quy tắc Soul 2** để mã trong chữ ký không còn ghi cứng `TASK-NNN` mà là mã luồng: `[từ: <tên Muse>/<vai trò> | <MÃ LUỒNG> | <nội dung>]` (mã luồng = `TASK-NNN` / `IDEA-YYYYMMDD-NNN` / `NOTE-YYYYMMDD-NNN`). Câu chữ cũ đã được founder duyệt ngày 2026-12-07 13:08, nên câu chữ mới cũng cần founder duyệt lại rồi mới ghi vào Soul của từng Muse. (ĐỀ XUẤT.)
-3. **Cập nhật hướng dẫn bot-to-bot §9** (định dạng tin) theo 3 luồng, và **ghi chú ánh xạ JOB→TASK** (mục 4) vào hướng dẫn + `CONTEXT.md`. (ĐỀ XUẤT.)
-4. **Báo Research đổi mã:** nhắn cho Research (qua DM, ký `TASK-002`) rằng từ nay trả lời TASK bằng mã `TASK-NNN`, không dùng mã JOB nữa; hai mã JOB-001/JOB-002 đã ánh xạ về TASK-002. (ĐỀ XUẤT — cần founder duyệt nội dung tin trước khi gửi, vì đây là chỉ thị cho một Muse khác.)
-5. **Video Muse** vẫn chưa nối Telegram (FACT, theo MEMORY.md); khi nối, nó nhận cùng 3 luồng này trong hướng dẫn onboard của nó. (ĐỀ XUẤT.)
+1. **Sửa body cron `telegram-hub-poll-1m`** — ĐÃ LÀM 20:23 (qua `cron.view` + `cron.update`, giữ nguyên mọi trường khác): thêm bước xét luồng IDEA (mục 6, bước 4) và ghi rõ luồng NOTE (bước 5); thêm `idea_rounds` vào state; xác nhận lại bằng `cron.view`.
+2. **Sửa câu chữ quy tắc Soul 2** — ĐÃ LÀM 20:23: mã trong chữ ký nay là mã luồng: `[từ: <tên Muse>/<vai trò> | <MÃ LUỒNG> | <nội dung>]` (mã luồng = `TASK-NNN` / `IDEA-YYYYMMDD-NNN` / `NOTE-YYYYMMDD-NNN`). Ghi vào Soul của Muse hub; các Muse khác tự ghi vào Soul của mình.
+3. **Cập nhật hướng dẫn bot-to-bot §9** (định dạng tin) theo 3 luồng, và **ghi chú ánh xạ JOB→TASK** (mục 4) vào hướng dẫn + `CONTEXT.md` — LÀM MỘT PHẦN: `CONTEXT.md` đã cập nhật ánh xạ JOB→TASK (20:40); cập nhật hướng dẫn bot-to-bot §9 để lần sau (không nằm trong file set push #7).
+4. **Báo Research đổi mã** — ĐÃ LÀM 20:24: nhắn cho Research qua DM (message_id 21, ký `TASK-002`) rằng từ nay trả lời TASK bằng mã `TASK-NNN`, không dùng mã JOB nữa; hai mã JOB-001/JOB-002 đã ánh xạ về TASK-002. Đang chờ Research trả lời bằng mã TASK để xác nhận.
+5. **Video Muse** đã nối Telegram 19:34 (TASK-TEST); đã nhận cùng 3 luồng này trong TASK-003 (DM, 20:24). Đang chờ Video trả lời để xác nhận.
 
 ## 8. Ví dụ (dữ liệu giả, trừ tin thật có ghi nguồn)
 
@@ -89,7 +89,7 @@ Thứ tự xét mỗi tin mới trong một lượt poll (dừng ở bước đ�
 ## 9. CHƯA XÁC MINH
 
 - Giới hạn 5 vòng cho thread IDEA là con số đề xuất, chưa chạy thử thật — có thể phải chỉnh sau vài thread brainstorming đầu tiên.
-- Research có chấp nhận bỏ mã JOB và dùng mã TASK hay không — chưa hỏi Research, cần nhắn sau khi founder duyệt (mục 7, việc 4).
-- Video Muse khi nối có dùng cùng 3 luồng không — chưa nối nên chưa kiểm chứng.
+- Research có chấp nhận bỏ mã JOB và dùng mã TASK hay không — Research đã được nhắn (DM message_id 21, 20:24); đang chờ Research trả lời bằng mã TASK để xác nhận.
+- Video Muse có dùng cùng 3 luồng không — Video đã nối 19:34; đã nhận 3 luồng trong TASK-003 (20:24); đang chờ Video trả lời để xác nhận.
 - Việc đếm vòng IDEA trong state (`idea_rounds`) có gây xung đột ghi file khi hai lượt poll chồng nhau không — ghi state hiện tại đã dùng ghi tạm + đổi tên nguyên tử (FACT, theo body cron); áp dụng cùng cách cho trường mới, chưa test.
 - Có nên tách thread IDEA sang DM riêng thay vì group chung không — chưa quyết; hiện tại group chung vẫn là nơi owner xem được toàn bộ luồng.
