@@ -30,6 +30,16 @@ riêng nêu rõ việc đó.
 - Không có lệnh build, test, lint hay deploy cho workspace này. Không có `package.json`, `pyproject.toml` hay `go.mod`. Không bịa ra — techstack chọn theo từng nghiên cứu, ghi trong nghiên cứu đó.
 - Khi một việc khớp một custom skill (vd: nghiên cứu sâu, viết prompt, làm webapp), đọc đúng `SKILL.md` của skill đó trước khi dùng, không dùng tóm tắt từ trí nhớ. Tìm skill: dùng skill search theo tác vụ, hoặc `ls ~/workspace/custom-skills/`.
 
+## Telegram bot-to-bot — bài học vận hành (PoC-1, 2026-12-07)
+
+- Live browser là parent-only: subagent không vận hành được trình duyệt — lượt PoC-1 ngày 07/12 subagent tắc ở bước tạo bot qua BotFather, parent phải tự giao browser task. Việc cần Telegram Web / BotFather / tạo group luôn giao cho parent, không giao subagent.
+- BotFather trên Telegram Web (kiểm chứng 07/12) KHÔNG hiện mục "Bot-to-Bot Communication Mode" trong Bot Settings — tài liệu Telegram ghi bật trong @BotFather nhưng không ghi đường menu. Đường bật mode đáng tin: method `setMySettings` (Bot API 10.5, 22/11/2026), tham số `can_communicate_with_bots: true`, gọi qua Bot API HTTP với token của chính bot đó.
+- `setMySettings` không đọc lại được: không có `getMySettings`, `getMe`/`BotFullInfo` không trả trường `can_communicate_with_bots` — mỗi lần set phải ghi log lại giá trị đã gửi, không trông chờ đọc lại từ Telegram.
+- Secretary Mode là tính năng khác (bot làm thư ký, xử lý tin nhắn thay chủ tài khoản) — KHÔNG phải bot-to-bot, không bật nhầm.
+- DM bot-to-bot (kiểm chứng live 07/12, cả 2 chiều PASS): `sendMessage` với `chat_id` = `@username` bot nhận; không cần bot nhận `/start` trước. Chưa bật mode thì lỗi `USER_BOT_TO_BOT_DISABLED`.
+- Token bot test: chỉ dùng thoáng qua qua biến môi trường trong 1 lệnh, không ghi vào file, chat hay log; thu hồi bằng `/revoke` sau khi test xong. Script `/tmp/poc1_test.sh` có lỗi in token ra log (hàm `call()` in URL chứa token) — không chạy nguyên bản; chạy lệnh curl trực tiếp có che token.
+- Chi tiết đầy đủ: `nghien-cuu/2026-12-06-co-work/2026-12-07-poc-1-bot-to-bot-ket-qua.md`.
+
 ## Kiểm chứng nghiên cứu (gate thay cho testing — chưa có code nên chưa có test)
 
 - Mỗi file nghiên cứu phải có: nguồn gốc đã đọc (đường dẫn hoặc tên văn bản), ngày tra cứu, và nhãn CHƯA XÁC MINH gắn ngay trong câu cho khẳng định chưa kiểm chứng được. File không có nguồn thì chưa xong.

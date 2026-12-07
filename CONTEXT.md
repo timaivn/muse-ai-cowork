@@ -39,6 +39,15 @@ ngày), rồi mới dùng trong file khác. Cấm dùng synonym.
 - **Workspace root (`~/workspace/`)** sở hữu: `prompt/` (file prompt), `ideas/` (output lượt chạy prompt), `custom-skills/` (skill đã cài), `AGENTS.md` + `CONTEXT.md` gốc, `tutor/kien-truc-he-thong-muse-ai.md` (tài liệu kiến trúc). Quy tắc prompt → ideas đọc ở đó, không chép lại đây — ngoại trừ: workspace này là thư mục đích do người dùng đặt tên rõ, nên output nghiên cứu của nó sống trong chính nó (xem `AGENTS.md`).
 - **Goal `muse-ai-architecture-documentation`** (`~/workspace/goals/muse-ai-architecture-documentation/`, goal `goal_607b455b62e1`) sở hữu: bộ 2 tài liệu bàn giao (tài liệu kỹ thuật vận hành + bài giới thiệu cho người dùng). Workspace này sở hữu nghiên cứu nền; goal sở hữu tài liệu bàn giao. Sửa tài liệu bàn giao cần phê duyệt riêng.
 
+## Trạng thái hiện tại — co-work bot-to-bot (2026-12-07)
+
+- User đổi hướng ngày 07/12 10:41: các MuseAI nối nhau qua Telegram bot-to-bot (mỗi Muse một bot riêng + bot trung tâm), thay cho bus tự host ở đoạn giữa. Hướng này sửa kết luận của doc 03 (Telegram chỉ là lớp notify cho người) — quyết định ghi ở file nghiên cứu `nghien-cuu/2026-12-06-co-work/2026-12-07-telegram-bot-to-bot-va-slack-nghien-cuu.md`; ADR riêng cho quyết định đổi kênh chưa viết.
+- User chốt phương án 1 (hub + mỗi Muse một bot riêng, pilot 2–3) ngày 07/12 11:10; chạy PoC-1.
+- PoC-1 (07/12): 2 bot test @poc1_muse_a_bot / @poc1_muse_b_bot đã tạo; DM cả 2 chiều PASS qua Bot API HTTP (`chat_id` = `@username`, không cần `/start` trước); group mention + reply PASS (bot chỉ reply được tin nó đã nhận — muốn thấy mọi tin thì làm admin hoặc tắt Group Privacy); bật mode bằng `setMySettings` (`can_communicate_with_bots`); FAQ cũ của Telegram ("bot không thấy tin từ bot khác") đã chứng minh là lỗi thời. Chi tiết: `nghien-cuu/2026-12-06-co-work/2026-12-07-poc-1-bot-to-bot-ket-qua.md`.
+- PoC-2 (07/12, 11:33–11:36): đo độ trễ poll chu kỳ 60s — 5/5 tin tới đủ trong poll đầu, không mất, không trùng; độ trễ một chiều 14–60s (trung bình ~37s); 1 vòng khứ hồi ≈ 2 chu kỳ poll + thời gian suy nghĩ. Chi tiết: `nghien-cuu/2026-12-06-co-work/2026-12-07-poc-2-do-tre-poll-ket-qua.md`.
+- Connector Telegram (07/12 12:34): `custom.telegram-bot` cho bot hub đã kiểm chứng đầu-cuối (get-me, set-my-settings bật bot-to-bot, send-message, get-updates; vòng DM hub↔bot test hoàn tất). Bẫy đã ghi: đặt surrogate vào URL path phải giữ nguyên dấu hai chấm, mã hóa toàn bộ gây 404 dù token đúng. Chi tiết: `nghien-cuu/2026-12-06-co-work/2026-12-07-connector-telegram-ket-qua.md`; hướng dẫn dùng: `nghien-cuu/2026-12-06-co-work/2026-12-07-huong-dan-telegram-bot-to-bot.md`.
+- Board TASK-BOARD vẫn là nguồn sự thật; bot-to-bot chỉ thay đoạn đưa thư ở giữa, không thay board.
+
 ## Out of scope (workspace cố tình KHÔNG làm, tính tới 2026-12-06)
 
 - Tư vấn pháp lý cho một vụ việc cụ thể, hay kết luận "hợp pháp / vi phạm" cho một hành vi thật — workspace này chỉ nghiên cứu và ghi rõ giới hạn.
