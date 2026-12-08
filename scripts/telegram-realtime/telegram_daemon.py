@@ -149,6 +149,51 @@ def send_ack(update):
     return (out.get("result") or {}).get("message_id")
 
 
+def step(state):
+    """One long-poll cycle + processing of the returned batch. Separated out
+    so main() can restart the cycle if anything unexpected escapes."""
+    payload = {"timeout": 50, "allowed_updates": ALLOWED}
+    if state.get("offset") is not None:
+        payload["offset"] = state["offset"]
+    try:
+        out = api("getUpdates", payload, http_timeout=65)
+    except urllib.error.HTTPError as e:
+        log(f"HTTP {e.code}; backoff 3s")
+        time.sleep(3)
+        return
+    except Exception as e:  # network hiccup, proxy restart, etc.
+        log(f"error {type(e).__name__}; backoff 3s")
+        time.sleep(3)
+        return
+    if not out.get("ok"):
+        log(f"api not ok: {str(out)[:200]}; backoff 3s")
+        time.sleep(3)
+        return
+    # Heartbeat: timestamp every completed poll cycle, even with no
+    # updates, so cron/watchdog liveness checks do not depend on traffic.
+    state["last_heartbeat_at"] = time.time()
+    save_state(state)
+    for u in out.get("result", []):
+        received_at = time.time()
+        rec = {"update_id": u["update_id"], "received_at": received_at, "update": u}
+        msg = u.get("message") or {}
+        if msg.get("date"):
+            rec["detection_lag_s"] = round(received_at - msg["date"], 2)
+        if should_ack(u):
+            try:
+                mid = send_ack(u)
+                rec["ack"] = {"message_id": mid, "ack_at": time.time(),
+                              "ack_lag_s": round(time.time() - (msg.get("date") or received_at), 2)}
+                log(f"ack sent update={u['update_id']} ack_msg={mid} lag={rec['ack']['ack_lag_s']}s")
+            except Exception as e:
+                log(f"ack failed update={u['update_id']}: {type(e).__name__}")
+        with SPOOL.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        state["offset"] = u["update_id"] + 1
+        state["last_heartbeat_at"] = received_at
+        save_state(state)
+
+
 def main():
     BASE.mkdir(parents=True, exist_ok=True)
     # Single-instance guard: hold an exclusive flock on a lock file for the
@@ -164,48 +209,16 @@ def main():
     (BASE / "telegram-daemon.pid").write_text(str(os.getpid()))
     state = load_state()
     log(f"daemon start pid={os.getpid()}, bot=@{CFG['bot_username']}, offset={state.get('offset')}")
+    # Self-healing supervisor: an unexpected error anywhere in a cycle
+    # (state/spool write, credential lookup, ...) restarts the cycle after
+    # 3 s instead of killing the process. RemoteDisconnected killed the
+    # daemon outright 4 times on 2026-12-08 before this guard existed.
     while True:
-        payload = {"timeout": 50, "allowed_updates": ALLOWED}
-        if state.get("offset") is not None:
-            payload["offset"] = state["offset"]
         try:
-            out = api("getUpdates", payload, http_timeout=65)
-        except urllib.error.HTTPError as e:
-            log(f"HTTP {e.code}; backoff 3s")
+            step(state)
+        except Exception as e:
+            log(f"loop crashed {type(e).__name__}: {str(e)[:200]}; restarting cycle in 3s")
             time.sleep(3)
-            continue
-        except Exception as e:  # network hiccup, proxy restart, etc.
-            log(f"error {type(e).__name__}; backoff 3s")
-            time.sleep(3)
-            continue
-        if not out.get("ok"):
-            log(f"api not ok: {str(out)[:200]}; backoff 3s")
-            time.sleep(3)
-            continue
-        # Heartbeat: timestamp every completed poll cycle, even with no
-        # updates, so cron/watchdog liveness checks do not depend on traffic.
-        state["last_heartbeat_at"] = time.time()
-        save_state(state)
-        for u in out.get("result", []):
-            received_at = time.time()
-            rec = {"update_id": u["update_id"], "received_at": received_at, "update": u}
-            msg = u.get("message") or {}
-            if msg.get("date"):
-                rec["detection_lag_s"] = round(received_at - msg["date"], 2)
-            if should_ack(u):
-                try:
-                    mid = send_ack(u)
-                    rec["ack"] = {"message_id": mid, "ack_at": time.time(),
-                                  "ack_lag_s": round(time.time() - (msg.get("date") or received_at), 2)}
-                    log(f"ack sent update={u['update_id']} ack_msg={mid} lag={rec['ack']['ack_lag_s']}s")
-                except Exception as e:
-                    log(f"ack failed update={u['update_id']}: {type(e).__name__}")
-            with SPOOL.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            state["offset"] = u["update_id"] + 1
-            state["last_heartbeat_at"] = received_at
-            save_state(state)
-        # loop immediately: the long-poll is the wait
 
 
 if __name__ == "__main__":
