@@ -43,6 +43,7 @@
 
 - **Không chạy daemon bằng systemd:** user service không có bus ("Failed to connect to bus"); system service chạy được nhưng tiến trình **không thừa hưởng egress proxy của phiên agent** nên gọi api.telegram.org lỗi `URLError`, và `HOME` khác làm sai đường dẫn state. Daemon phải khởi động từ môi trường agent; đổi lại, VM thay máy sẽ làm daemon chết — watchdog cron dựng lại trong tối đa ~5 phút.
 - **Một bot chỉ có một phiên getUpdates:** khi daemon đang giữ long-poll, mọi lệnh getUpdates/poll-loop khác sẽ nhận HTTP 409. Vì vậy cron poll **không** được gọi getUpdates khi daemon còn sống.
+- **Chống double-start:** daemon giữ khóa `flock` độc quyền trên `telegram-daemon.lock` suốt vòng đời — mọi lần khởi động trùng (watchdog đua với poll fallback hoặc khởi động tay) sẽ tự thoát ngay thay vì sinh daemon thứ hai gây 409. Lỗi này từng xảy ra thật trên máy Video ngày 2026-12-08 04:45 +07 và đã sửa bằng khóa file.
 - **Token:** daemon dùng cùng cơ chế dynamic credentials như `telegram.py` (surrogate `hsurr:`, quote giữ dấu `:`); token thật không xuất hiện trong file, log hay tiến trình.
 - **Giới hạn gửi tin của Telegram** vẫn áp dụng cho đường nhanh (1 tin/giây/chat, 20 tin/phút/group) — ack chỉ phát cho tin của owner nên không chạm giới hạn trong vận hành thường.
 

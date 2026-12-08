@@ -38,7 +38,7 @@ a systemd service — systemd processes do not inherit the session's egress
 proxy and cannot reach api.telegram.org. Supervise it with a watchdog cron
 that restarts it from the agent environment when the pid dies.
 """
-import json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import fcntl, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
@@ -151,6 +151,16 @@ def send_ack(update):
 
 def main():
     BASE.mkdir(parents=True, exist_ok=True)
+    # Single-instance guard: hold an exclusive flock on a lock file for the
+    # daemon's whole lifetime. A second starter (watchdog, poll fallback, or
+    # a manual restart racing the watchdog) exits immediately instead of
+    # spawning a second long-poll that would 409-fight the first one.
+    lock_fh = (BASE / "telegram-daemon.lock").open("w")
+    try:
+        fcntl.flock(lock_fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("daemon already running (lock held), exiting")
+        return
     (BASE / "telegram-daemon.pid").write_text(str(os.getpid()))
     state = load_state()
     log(f"daemon start pid={os.getpid()}, bot=@{CFG['bot_username']}, offset={state.get('offset')}")
