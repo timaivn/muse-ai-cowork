@@ -111,10 +111,20 @@ Muốn kéo cả đoạn "agent bắt đầu xử lý" xuống gần 1 giây th�
 
 Owner chốt nâng cấp này áp dụng cho mọi MuseAI trong hệ. Gói dùng chung đã đóng ở `scripts/telegram-realtime/` trong repo: `telegram_daemon.py` (bản cấu hình bằng JSON — bot_id, bot_username, owner_id, chữ ký, base_dir, credential đều là tham số của từng máy), `telegram.py` (client tham chiếu có poll-loop và send-message --reply-to), `config.example.json`, và `README.md` là hướng dẫn áp dụng từng bước cho máy khác (kèm cảnh báo systemd và quy tắc độc quyền getUpdates). Máy Video đã chuyển sang chạy bản cấu hình (config riêng ở hidden_files của máy, PID 12862 lúc đóng gói, offset giữ nguyên). Trạng thái áp dụng: Video — đã xong; Orchestrator và Research — chờ từng máy tự triển khai theo README của gói và báo lại qua NOTE.
 
+## 11. Sửa triệt để độ bền daemon (2026-12-08 15:49–15:51 +07, theo yêu cầu owner)
+
+Vấn đề còn lại sau mục 9–10: daemon chết 7 lần trong ngày 2026-12-08 (02:41, 04:45, 06:48, 08:49, 10:50, 12:46, 14:48 +07), nhịp ~2 giờ trùng với các lần runtime restart — mỗi lần restart vừa giết daemon vừa ngắt các tiến trình đang chạy. Khi chỉ có watchdog 5 phút làm lưới đỡ, thời gian "điếc" sau mỗi lần chết có thể tới ~5 phút. Đã sửa bằng kiến trúc hồi phục 3 lớp, mọi lớp đều chạy trong môi trường agent (nơi có đủ credential và đường mạng):
+
+1. **Hook liveness `telegram-daemon-liveness`** (lớp chính): script `~/hooks/scripts/telegram-daemon-liveness.sh` quét mỗi 15 giây — khỏe = pid trong pid file còn sống VÀ heartbeat trẻ hơn 120 giây thì im lặng; chết thì `wake` một worker agent để khởi động lại daemon, kèm cooldown 180 giây chống wake dồn. Script chỉ đọc file local, không cần credential. Đã dry-run (kết quả silent khi daemon khỏe) trước khi bật.
+2. **Cron poll tự khởi động lại** (lớp 2): thân cron `telegram-video-bot-poll` đã sửa — heartbeat cũ hơn 90 giây hoặc pid chết thì lượt poll tự chạy lệnh khởi động daemon chuẩn, chờ 10 giây và kiểm chứng pid + dòng "daemon start" mới; chỉ khi khởi động thất bại mới fallback poll-loop như cũ. Báo owner khi không hồi phục được, hoặc khi có từ 2 lần chết trong 60 phút.
+3. **Watchdog 5 phút** (lớp 3): giữ nguyên làm dự phòng cuối. Trong daemon vẫn còn supervisor tự hồi phục theo chu kỳ (Push #16) và khóa flock chống double-start (Push #15).
+
+**Kiểm chứng bằng test giết thật (kill test) ngày 2026-12-08:** giết daemon PID 1728 lúc 15:50:33 +07 → hook phát hiện và wake lúc 15:50:43 (10 giây, log hook ghi `pid_alive: 0`) → daemon mới start lúc 15:50:55, PID 6865 → **tổng thời gian chết 22 giây** (so với tối đa ~5 phút trước đây). Offset 559439508 giữ nguyên, sau hồi phục chỉ có đúng 1 tiến trình daemon, các lượt quét hook tiếp theo đều silent "daemon healthy". Giới hạn còn lại: nếu runtime restart làm cả hook/cron bị trễ lịch thì thời gian hồi phục giãn theo tương ứng; Telegram giữ update 24 giờ nên khoảng chết chỉ tốn độ trễ, không mất tin — offset liên tục qua cả 7 lần chết trong ngày và test này là bằng chứng.
+
 ## CHƯA XÁC MINH
 
 - Giới hạn tối đa thật của timeout long-poll Telegram (tài liệu không ghi; máy Video dùng 25 giây/lượt, xa mọi ngưỡng suy đoán).
 - Số liệu benchmark polling vs webhook từ blog bên thứ ba (Membertel: median 1,2 giây → 0,12 giây; Conferbot: webhook 50–200 ms) — nguồn thương mại, chưa đối chiếu độc lập.
 - Độ phủ ~83% và trễ trung bình 1–3 giây ở mục 3.4 là suy ra từ cơ chế + đo đạc cục bộ, chưa đo thống kê trên mẫu lớn (cần ghi log thời gian tin đến vs thời gian phát hiện trong vài ngày mới kết luận được).
 - Tầng 3 bản webhook (Cloudflare Worker) chưa thử nghiệm trên hệ này; bản daemon thường trú ĐÃ triển khai ngày 2026-12-08 (mục 9) nhưng mẫu đo `detection_lag_s`/`ack_lag_s` trên lưu lượng thật còn ít — cần vài ngày tích lũy trong spool mới kết luận thống kê được.
-- Chu kỳ thăm dò của hook runtime (nếu dùng hook để đánh thức agent theo spool) chưa kiểm chứng — chưa rõ có đủ dày để kéo trễ xử lý xuống gần 1 giây hay không.
+- Chu kỳ thăm dò của hook runtime: ĐÃ kiểm chứng ngày 2026-12-08 (mục 11) — hook quét mỗi 15 giây chạy đúng nhịp (~120 ms/lượt), phát hiện daemon chết sau 10 giây trong kill test. Chưa kiểm chứng việc dùng hook để đánh thức agent xử lý nội dung theo spool (trễ xử lý nội dung vẫn theo chu kỳ cron 1 phút).
